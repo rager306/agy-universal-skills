@@ -1,0 +1,41 @@
+# Universal Skills (`agy-universal-skills`)
+
+Curated, stack-agnostic skills bundle for **Google Antigravity** (Ubuntu CLI `agy`, Windows IDE / App, and Windows + Ubuntu WSL).
+
+- **Zero `always_on` rules, zero hooks, zero custom `agents/*.md`** — stays strictly at **1× standard quota** on `agy >= 1.5.17` with minimal baseline prompt overhead.
+- **Cross-platform** — pure Markdown instructions and references with LF line endings and explicit `compatibility` prerequisites for optional CLIs/MCP servers.
+
+## Included Skills
+
+| Skill | Portability | Purpose |
+| --- | --- | --- |
+| `clean-code` | Universal (all surfaces) | Readability, naming, small functions, error handling, and unit test quality framework. |
+| `ddia-systems` | Universal (all surfaces) | Data-intensive systems architecture (storage engines, replication, partitioning, consistency, streaming). |
+| `adhd` | CLI / App / IDE ext *(CLI fallback for standalone IDE)* | Parallel divergent ideation under isolated cognitive frames (uses built-in `research` subagents at 1× quota). |
+| `ast-grep` | Requires `ast-grep` CLI | Structural AST code search and rule authoring across languages. |
+| `codebase-memory` | Requires `codebase-memory-mcp` | Structural code-graph exploration, call-path tracing, and impact analysis via `codebase-memory-mcp`. |
+| `find-skills` | Requires Node/`npx` | Discover and evaluate community agent skills via `npx skills`. |
+
+## Install & Update
+
+### Ubuntu CLI (`agy`) and Ubuntu WSL
+
+```bash
+agy plugin install https://github.com/rager306/agy-universal-skills
+```
+
+### Windows (PowerShell — Antigravity CLI, App & IDE)
+
+```powershell
+agy plugin install https://github.com/rager306/agy-universal-skills
+```
+
+Re-running `agy plugin install` atomically updates to the latest commit.
+
+## Companion Plugin
+
+Pair with [`agy-workflow-hygiene`](https://github.com/rager306/agy-workflow-hygiene) for token/quota rules (`R1–R8`), post-compaction workspace ledger, Herdr clean-boundary auto-compact, and transcript auditing.
+
+## Attribution & License
+
+Bundle packaging is MIT-licensed. Individual third-party skills retain their original MIT attribution and notices (`clean-code` & `ddia-systems` by `wondelai`; `adhd` by `UditAkhourii`).

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "universal-skills",
+  "displayName": "Universal Skills",
+  "version": "1.0.0",
+  "description": "Curated stack-agnostic Antigravity skills for clean code, distributed systems design, structural AST search, code-graph exploration, divergent ideation, and skill discovery (zero custom agents, 1x standard quota).",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Review this module for readability, naming, and error handling using clean-code",
+    "Explore architectural trade-offs for our storage and replication layer with ddia-systems",
+    "Run /adhd to explore non-obvious architecture options for this design problem"
+  ],
+  "author": {
+    "name": "Aleksei Podolinnyi",
+    "url": "https://github.com/rager306"
+  },
+  "homepage": "https://github.com/rager306/agy-universal-skills",
+  "repository": "https://github.com/rager306/agy-universal-skills",
+  "license": "MIT",
+  "keywords": [
+    "skills",
+    "clean-code",
+    "ddia",
+    "ast-grep",
+    "codebase-memory",
+    "ideation",
+    "architecture",
+    "productivity"
+  ]
+}
