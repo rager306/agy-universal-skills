@@ -57,7 +57,7 @@ For the problem P:
    tags when the problem is code-shaped. Always include at least one wild
    frame to keep range.
 
-2. Spawn 5 **parallel** Agent/Task tool calls. One per frame. Each Agent
+2. Spawn 5 **parallel** isolated subagent calls (see Antigravity Adaptation below). One per frame. Each branch
    gets only:
    - the problem P
    - any context the user provided
@@ -173,8 +173,8 @@ These are how this skill goes wrong. Watch for them.
   Generate wide, but converge with a real opinion.
 - **Skipping the isolation invariant.** If you simulate parallel branches
   by writing them sequentially in one context, you have not done ADHD. You
-  have done a wider single thought. The Agent/Task tool gives each branch a
-  fresh context. Use it.
+  have done a wider single thought. Isolated subagents give each branch a
+  fresh context. Use them.
 
 ## Calibration
 
@@ -196,23 +196,15 @@ points where the cost of the obvious answer is high.
 ## Companion library and CLI
 
 There is a Node/TS implementation that does the same loop with structured
-JSON parsing, score weighting, and a CLI. Use it when running outside
-Claude Code or in batch.
+JSON parsing, score weighting, and a CLI. Use it when running in standalone
+IDE without subagents or in batch mode.
 
     npm install -g adhd-agent
     adhd "your problem here"
 
 Code, paper, evals, and contributing guide at
 https://github.com/UditAkhourii/adhd. The skill above gives you the same
-loop inside Claude with no install required.
-
-## Source spec
-
-This skill operationalises a written spec on divergent ideation. The
-original prose is preserved in `SOURCE-SPEC.md` for reference. The
-implementation choices made here (parallel isolated Agent calls,
-mechanical generator/critic split, frame-based branching) follow from
-that spec.
+loop inside Antigravity with no install required.
 
 ## Antigravity Adaptation (1x Quota & Standalone IDE)
 

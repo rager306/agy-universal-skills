@@ -6,8 +6,12 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
+function stripBom(text) {
+  return text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+}
+
 test("plugin.json is valid and ships zero custom agents or hooks", () => {
-  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "plugin.json"), "utf8"));
+  const manifest = JSON.parse(stripBom(fs.readFileSync(path.join(ROOT, "plugin.json"), "utf8")));
   assert.match(manifest.name, /^[a-z0-9]+(-[a-z0-9]+)*$/);
   assert.ok(manifest.displayName);
   assert.ok(manifest.version);
@@ -16,7 +20,7 @@ test("plugin.json is valid and ships zero custom agents or hooks", () => {
   assert.equal(fs.existsSync(path.join(ROOT, "agents")), false, "Must ship zero custom agents (R8 4x quota guard)");
   assert.equal(fs.existsSync(path.join(ROOT, "hooks.json")), false, "Universal skills bundle ships no hooks");
 
-  const biome = JSON.parse(fs.readFileSync(path.join(ROOT, "biome.json"), "utf8"));
+  const biome = JSON.parse(stripBom(fs.readFileSync(path.join(ROOT, "biome.json"), "utf8")));
   assert.ok(Array.isArray(biome.files?.includes));
   assert.equal(
     biome.files.includes.some((pattern) => pattern.endsWith(".md")),
@@ -25,17 +29,42 @@ test("plugin.json is valid and ships zero custom agents or hooks", () => {
   );
 });
 
-test("every skill folder has valid SKILL.md matching its directory name and <=24KB", () => {
+test("every skill folder has valid SKILL.md frontmatter, <=24KB, compatibility where required, and valid local links", () => {
   const skillsDir = path.join(ROOT, "skills");
   const entries = fs.readdirSync(skillsDir, { withFileTypes: true }).filter((e) => e.isDirectory());
   assert.ok(entries.length >= 6);
+  const requireCompat = new Set(["ast-grep", "codebase-memory", "find-skills"]);
+
   for (const entry of entries) {
-    const skillMd = path.join(skillsDir, entry.name, "SKILL.md");
+    const skillDir = path.join(skillsDir, entry.name);
+    const skillMd = path.join(skillDir, "SKILL.md");
     assert.equal(fs.existsSync(skillMd), true, `Missing SKILL.md in ${entry.name}`);
-    const content = fs.readFileSync(skillMd, "utf8");
+    const content = stripBom(fs.readFileSync(skillMd, "utf8"));
     assert.ok(Buffer.byteLength(content, "utf8") <= 24_000, `${entry.name}/SKILL.md exceeds 24KB limit`);
-    const match = /^---\r?\n[\s\S]*?\bname:\s*([^\r\n]+)/.exec(content);
-    assert.ok(match, `Missing frontmatter name in ${entry.name}/SKILL.md`);
-    assert.equal(match[1].trim(), entry.name, `Frontmatter name mismatch in ${entry.name}/SKILL.md`);
+
+    const fmMatch = /^---\r?\n([\s\S]*?)\r?\n---/.exec(content);
+    assert.ok(fmMatch, `Missing or unclosed YAML frontmatter in ${entry.name}/SKILL.md`);
+    const fm = fmMatch[1];
+
+    const nameMatch = /^name:\s*(.+)$/m.exec(fm);
+    assert.ok(nameMatch, `Missing frontmatter name in ${entry.name}/SKILL.md`);
+    const parsedName = nameMatch[1]
+      .trim()
+      .replace(/^["']|["']$/g, "")
+      .trim();
+    assert.equal(parsedName, entry.name, `Frontmatter name mismatch in ${entry.name}/SKILL.md`);
+
+    if (requireCompat.has(entry.name)) {
+      const compatMatch = /^compatibility:\s*(.+)$/m.exec(fm);
+      assert.ok(compatMatch?.[1]?.trim(), `Missing compatibility frontmatter in ${entry.name}/SKILL.md`);
+    }
+
+    // Verify all local relative Markdown file links exist on disk
+    const body = content.slice(fmMatch[0].length);
+    const linkRe = /\]\((?!https?:\/\/|mailto:|#)([^)\s#]+)(?:#[^)]*)?\)/g;
+    for (let m = linkRe.exec(body); m !== null; m = linkRe.exec(body)) {
+      const target = path.resolve(skillDir, m[1]);
+      assert.equal(fs.existsSync(target), true, `Broken local link "${m[1]}" in ${entry.name}/SKILL.md`);
+    }
   }
 });
