@@ -19,6 +19,12 @@ test("plugin.json is valid and ships zero custom agents or hooks", () => {
   assert.equal(fs.existsSync(path.join(ROOT, manifest.logo)), true);
   assert.equal(fs.existsSync(path.join(ROOT, "agents")), false, "Must ship zero custom agents (R8 4x quota guard)");
   assert.equal(fs.existsSync(path.join(ROOT, "hooks.json")), false, "Universal skills bundle ships no hooks");
+  assert.equal(
+    fs.existsSync(path.join(ROOT, "hooks", "hooks.json")),
+    false,
+    "Universal skills bundle ships no nested hooks",
+  );
+  assert.equal(fs.existsSync(path.join(ROOT, "rules")), false, "Universal skills bundle ships no always_on rules");
 
   const biome = JSON.parse(stripBom(fs.readFileSync(path.join(ROOT, "biome.json"), "utf8")));
   assert.ok(Array.isArray(biome.files?.includes));
@@ -39,9 +45,13 @@ function walkMarkdownFiles(dir, out = []) {
   return out;
 }
 
+function stripInlineCode(line) {
+  return String(line ?? "").replace(/(?<!`)(`+)(?!`)([\s\S]*?)(?<!`)\1(?!`)/g, "");
+}
+
 const EXTERNAL_TOOL_SIGNAL_RE = /\b(?:ast-grep|codebase-memory-mcp|npx\s+skills)\b/i;
 
-test("every skill folder has valid SKILL.md frontmatter, <=24KB, compatibility where required, and valid local links across all markdown files", () => {
+test("every skill folder has valid SKILL.md frontmatter, <=24KB, compatibility where required, IDE fallback for subagent skills, and valid local links across all markdown files", () => {
   const skillsDir = path.join(ROOT, "skills");
   const entries = fs.readdirSync(skillsDir, { withFileTypes: true }).filter((e) => e.isDirectory());
   assert.ok(entries.length >= 6);
@@ -70,20 +80,36 @@ test("every skill folder has valid SKILL.md frontmatter, <=24KB, compatibility w
       const compatMatch = /^compatibility:\s*(.+)$/m.exec(fm);
       assert.ok(compatMatch?.[1]?.trim(), `Missing compatibility frontmatter in ${entry.name}/SKILL.md`);
     }
+    if (/\binvoke_subagent\b/.test(body)) {
+      assert.match(
+        body,
+        /\b(?:fallback|standalone\s+IDE|inline)\b/i,
+        `Skill ${entry.name} uses invoke_subagent without documenting a standalone IDE fallback`,
+      );
+    }
 
     // Verify all local relative Markdown file links exist on disk (SKILL.md + references/*.md)
-    const linkRe = /(?<!!)\[[^\]]*\]\((?!https?:\/\/|mailto:|#)([^)\s#]+)(?:#[^)]*)?\)/g;
+    const linkRe = /(?<!!)\[[^\]]*\]\((?!https?:\/\/|mailto:|#)([^)\s#]+)(?:#[^)\s]*)?(?:\s+"[^"]*")?\)/g;
     for (const mdFile of walkMarkdownFiles(skillDir)) {
       const mdText = stripBom(fs.readFileSync(mdFile, "utf8"));
       let inFence = false;
+      let fenceChar = "";
       for (const line of mdText.split(/\r?\n/)) {
-        if (/^```/.test(line.trim())) {
-          inFence = !inFence;
+        const fenceMatch = /^(`{3,}|~{3,})/.exec(line.trim());
+        if (fenceMatch) {
+          if (!inFence) {
+            inFence = true;
+            fenceChar = fenceMatch[1][0];
+          } else if (fenceMatch[1][0] === fenceChar) {
+            inFence = false;
+            fenceChar = "";
+          }
           continue;
         }
         if (inFence) continue;
+        const cleanLine = stripInlineCode(line);
         linkRe.lastIndex = 0;
-        for (let m = linkRe.exec(line); m !== null; m = linkRe.exec(line)) {
+        for (let m = linkRe.exec(cleanLine); m !== null; m = linkRe.exec(cleanLine)) {
           const target = path.resolve(path.dirname(mdFile), m[1]);
           assert.equal(fs.existsSync(target), true, `Broken local link "${m[1]}" in ${path.relative(ROOT, mdFile)}`);
         }
