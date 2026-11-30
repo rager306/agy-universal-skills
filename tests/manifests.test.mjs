@@ -29,11 +29,22 @@ test("plugin.json is valid and ships zero custom agents or hooks", () => {
   );
 });
 
-test("every skill folder has valid SKILL.md frontmatter, <=24KB, compatibility where required, and valid local links", () => {
+function walkMarkdownFiles(dir, out = []) {
+  for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (ent.isSymbolicLink()) continue;
+    const full = path.join(dir, ent.name);
+    if (ent.isDirectory()) walkMarkdownFiles(full, out);
+    else if (ent.isFile() && ent.name.toLowerCase().endsWith(".md")) out.push(full);
+  }
+  return out;
+}
+
+const EXTERNAL_TOOL_SIGNAL_RE = /\b(?:ast-grep|codebase-memory-mcp|npx\s+skills)\b/i;
+
+test("every skill folder has valid SKILL.md frontmatter, <=24KB, compatibility where required, and valid local links across all markdown files", () => {
   const skillsDir = path.join(ROOT, "skills");
   const entries = fs.readdirSync(skillsDir, { withFileTypes: true }).filter((e) => e.isDirectory());
   assert.ok(entries.length >= 6);
-  const requireCompat = new Set(["ast-grep", "codebase-memory", "find-skills"]);
 
   for (const entry of entries) {
     const skillDir = path.join(skillsDir, entry.name);
@@ -54,17 +65,29 @@ test("every skill folder has valid SKILL.md frontmatter, <=24KB, compatibility w
       .trim();
     assert.equal(parsedName, entry.name, `Frontmatter name mismatch in ${entry.name}/SKILL.md`);
 
-    if (requireCompat.has(entry.name)) {
+    const body = content.slice(fmMatch[0].length);
+    if (EXTERNAL_TOOL_SIGNAL_RE.test(body)) {
       const compatMatch = /^compatibility:\s*(.+)$/m.exec(fm);
       assert.ok(compatMatch?.[1]?.trim(), `Missing compatibility frontmatter in ${entry.name}/SKILL.md`);
     }
 
-    // Verify all local relative Markdown file links exist on disk
-    const body = content.slice(fmMatch[0].length);
-    const linkRe = /\]\((?!https?:\/\/|mailto:|#)([^)\s#]+)(?:#[^)]*)?\)/g;
-    for (let m = linkRe.exec(body); m !== null; m = linkRe.exec(body)) {
-      const target = path.resolve(skillDir, m[1]);
-      assert.equal(fs.existsSync(target), true, `Broken local link "${m[1]}" in ${entry.name}/SKILL.md`);
+    // Verify all local relative Markdown file links exist on disk (SKILL.md + references/*.md)
+    const linkRe = /(?<!!)\[[^\]]*\]\((?!https?:\/\/|mailto:|#)([^)\s#]+)(?:#[^)]*)?\)/g;
+    for (const mdFile of walkMarkdownFiles(skillDir)) {
+      const mdText = stripBom(fs.readFileSync(mdFile, "utf8"));
+      let inFence = false;
+      for (const line of mdText.split(/\r?\n/)) {
+        if (/^```/.test(line.trim())) {
+          inFence = !inFence;
+          continue;
+        }
+        if (inFence) continue;
+        linkRe.lastIndex = 0;
+        for (let m = linkRe.exec(line); m !== null; m = linkRe.exec(line)) {
+          const target = path.resolve(path.dirname(mdFile), m[1]);
+          assert.equal(fs.existsSync(target), true, `Broken local link "${m[1]}" in ${path.relative(ROOT, mdFile)}`);
+        }
+      }
     }
   }
 });

@@ -14,7 +14,7 @@ there.
 
 ## Pre-flight (run before Phase 1)
 
-This skill is expensive. About 10 Agent calls, 30 to 90 seconds wall clock,
+This skill is expensive. About 10 subagent calls (`invoke_subagent`), 30 to 90 seconds wall clock,
 5 to 10x a single answer. Do not pay that cost when a direct answer is
 better. Run this gate before Phase 1.
 
@@ -64,7 +64,7 @@ For the problem P:
    - the chosen frame's vantage prompt
    - a system instruction that forbids evaluation
 
-   The exact instruction to give each Agent:
+   The exact instruction to give each `invoke_subagent` branch:
 
    > You are in DIVERGENT mode. You are a generator, not a critic.
    > Generate 6 short distinct ideas under this frame. Each idea is one
@@ -74,7 +74,7 @@ For the problem P:
    > Output a JSON array only. No prose before or after.
    > `[{"text": "...", "rationale": "..."}, ...]`
 
-3. **Critical invariant.** The Agent calls must be parallel and isolated.
+3. **Critical invariant.** The `invoke_subagent` calls must be parallel and isolated.
    Do NOT serialize them. Do NOT pass one branch's output as context to
    another. Branches that see each other anchor each other and the whole
    method collapses to a wider single thought.
@@ -95,14 +95,14 @@ After all branches return:
    backends plays".
 
 3. **Deepen the top 3.** Rank by weighted score (novelty 0.35 + viability
-   0.40 + fit 0.25), exclude traps, take top 3. For each, spawn one Agent
-   call that produces:
+   0.40 + fit 0.25), exclude traps, take top 3. For each, spawn one
+   `invoke_subagent` call that produces:
    - a 4 to 8 sentence sketch of how the idea works
    - the load-bearing risk
    - the first concrete step a builder would take
    - 3 to 5 child ideas (variations, hybrids, unlocks)
 
-   Deepen Agent instruction:
+   Deepen subagent instruction:
 
    > You are in FOCUS mode. Take one promising idea and connect dots.
    > Sketch how it would actually work in 4 to 8 sentences. Name the
@@ -189,24 +189,11 @@ These are how this skill goes wrong. Watch for them.
 
 ## Cost
 
-5 diverge + 1 score + 1 cluster + 3 deepen ≈ 10 Agent calls per run.
+5 diverge + 1 score + 1 cluster + 3 deepen ≈ 10 `invoke_subagent` calls per run.
 About 5 to 10x a single-shot answer. Not for every keystroke. For decision
 points where the cost of the obvious answer is high.
-
-## Companion library and CLI
-
-There is a Node/TS implementation that does the same loop with structured
-JSON parsing, score weighting, and a CLI. Use it when running in standalone
-IDE without subagents or in batch mode.
-
-    npm install -g adhd-agent
-    adhd "your problem here"
-
-Code, paper, evals, and contributing guide at
-https://github.com/UditAkhourii/adhd. The skill above gives you the same
-loop inside Antigravity with no install required.
 
 ## Antigravity Adaptation (1x Quota & Standalone IDE)
 
 - In Antigravity (`agy` CLI, Desktop App, and IDE extension), spawn parallel isolated branches via `invoke_subagent(TypeName="research", Model="flash", ...)` (or `TypeName="self"` for Phase 2 deepening). **Never** define or invoke custom plugin agents (`agents/*.md` or `define_subagent`), which incur a 4x Gemini quota multiplier on `agy >= 1.5.17`.
-- In standalone Antigravity IDE where `invoke_subagent` is unavailable, run the companion CLI (`npx adhd-agent`) or explicitly inform the user before falling back to single-context sequential framing.
+- In standalone Antigravity IDE where `invoke_subagent` is unavailable, explicitly inform the user and fall back to inline single-context sequential framing (generating each frame's 6 ideas strictly before evaluating or scoring any of them).
