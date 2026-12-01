@@ -55,6 +55,7 @@ test("every skill folder has valid SKILL.md frontmatter, <=24KB, compatibility w
   const skillsDir = path.join(ROOT, "skills");
   const entries = fs.readdirSync(skillsDir, { withFileTypes: true }).filter((e) => e.isDirectory());
   assert.ok(entries.length >= 6);
+  let totalDescriptionChars = 0;
 
   for (const entry of entries) {
     const skillDir = path.join(skillsDir, entry.name);
@@ -75,7 +76,18 @@ test("every skill folder has valid SKILL.md frontmatter, <=24KB, compatibility w
       .trim();
     assert.equal(parsedName, entry.name, `Frontmatter name mismatch in ${entry.name}/SKILL.md`);
 
+    const descMatch = /^description:\s*(.+)$/m.exec(fm);
+    assert.ok(descMatch?.[1]?.trim(), `Missing frontmatter description in ${entry.name}/SKILL.md`);
+    totalDescriptionChars += descMatch[1].trim().length;
+
     const body = content.slice(fmMatch[0].length);
+    if (fs.existsSync(path.join(skillDir, "references"))) {
+      // #1643 resilience: keep core workflow instructions inside SKILL.md so skills stay usable if reading external references triggers out-of-workspace prompts
+      assert.ok(
+        body.trim().length >= 400,
+        `Skill ${entry.name} has references/ but SKILL.md body is too thin (<400 chars) to stand alone`,
+      );
+    }
     if (EXTERNAL_TOOL_SIGNAL_RE.test(body)) {
       const compatMatch = /^compatibility:\s*(.+)$/m.exec(fm);
       assert.ok(compatMatch?.[1]?.trim(), `Missing compatibility frontmatter in ${entry.name}/SKILL.md`);
@@ -116,4 +128,8 @@ test("every skill folder has valid SKILL.md frontmatter, <=24KB, compatibility w
       }
     }
   }
+  assert.ok(
+    totalDescriptionChars <= 3_000,
+    `Total Turn-1 skill description footprint (${totalDescriptionChars} chars) exceeds 3,000-char budget`,
+  );
 });
