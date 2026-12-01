@@ -76,9 +76,26 @@ test("every skill folder has valid SKILL.md frontmatter, <=24KB, compatibility w
       .trim();
     assert.equal(parsedName, entry.name, `Frontmatter name mismatch in ${entry.name}/SKILL.md`);
 
-    const descMatch = /^description:\s*(.+)$/m.exec(fm);
-    assert.ok(descMatch?.[1]?.trim(), `Missing frontmatter description in ${entry.name}/SKILL.md`);
-    totalDescriptionChars += descMatch[1].trim().length;
+    const fmLines = fm.split(/\r?\n/);
+    let parsedDesc = "";
+    for (let i = 0; i < fmLines.length; i += 1) {
+      const m = /^description:\s*(.*)$/.exec(fmLines[i]);
+      if (!m) continue;
+      const val = m[1].trim();
+      if (/^[>|][+-]?$/.test(val)) {
+        const block = [];
+        for (let j = i + 1; j < fmLines.length; j += 1) {
+          if (/^\s+/.test(fmLines[j]) || fmLines[j].trim() === "") block.push(fmLines[j].trim());
+          else break;
+        }
+        parsedDesc = block.join(" ").trim();
+      } else {
+        parsedDesc = val.replace(/^["']|["']$/g, "").trim();
+      }
+      break;
+    }
+    assert.ok(parsedDesc.length >= 20, `Missing or empty frontmatter description in ${entry.name}/SKILL.md`);
+    totalDescriptionChars += parsedDesc.length;
 
     const body = content.slice(fmMatch[0].length);
     if (fs.existsSync(path.join(skillDir, "references"))) {
