@@ -2,18 +2,19 @@
 name: deep-research
 description: >-
   Conduct deep, multi-agent web and literature research by spawning parallel
-  subagents across available search MCPs (keenable, exa, jina, tavily) or
-  built-in search_web, verifying primary sources, and synthesizing a cited
+  subagents across available search MCPs (keenable, exa, jina, tavily, 2brain)
+  or built-in search_web, verifying primary sources, and synthesizing a cited
   report. Use for broad surveys, multi-angle investigations, or comparisons;
   skip for simple factual lookups.
 compatibility: >-
   Works out of the box with built-in search_web; automatically leverages
-  keenable, exa, jina, and tavily MCP servers when enabled in Antigravity.
+  keenable, exa, jina, tavily, and 2brain MCP servers when enabled in
+  Antigravity.
 license: Apache-2.0
 metadata:
   author: Google Gemini (adapted for multi-MCP Antigravity)
   upstream: "google-gemini/demolab/skills/deep-research"
-  version: "1.1.0"
+  version: "1.1.1"
 ---
 
 # Deep Research (Multi-MCP Antigravity Edition)
@@ -32,8 +33,10 @@ Use this workflow for:
 ## Step 1 — Orient & Discover Available Search Tools
 
 1. **Clarify only if genuinely ambiguous.** Do not stall with unnecessary questions when the goal is clear.
-2. **Inventory active search backends.** Check which MCP servers are available in the current session (`keenable`, `exa`, `jina`, `tavily`) alongside built-in `search_web`. Only instruct workers to call servers that are actually present; never assume an unconfigured server exists.
-3. **Quick landscape probe (optional).** If the domain is unfamiliar or time-sensitive, run 1–2 fast orientation calls first (e.g., `keenable` `search_web_pages`, `tavily` `tavily_search`, `exa` `web_search_exa`, or `jina` `primer` for current date) so your decomposition uses exact entity names and versions.
+2. **Inventory active search backends.** Check which MCP servers are available in the current session (`keenable`, `exa`, `jina`, `tavily`, `2brain`) alongside built-in `search_web`. Only instruct workers to call servers that are actually present; never assume an unconfigured server exists.
+3. **Recall prior vault knowledge & run a quick landscape probe (optional).**
+   - If `2brain` MCP is enabled, check the local knowledge vault first (`tb_query` with `action: "search"` for conceptual recall and `action: "grep"` for exact identifiers, or `tb_search`/`tb_grep` in full-tools mode) so external research builds on prior notes, architecture decisions, and known constraints instead of rediscovering them.
+   - If the external domain is unfamiliar or time-sensitive, run 1–2 fast orientation calls first (e.g., `keenable` `search_web_pages`, `tavily` `tavily_search`, `exa` `web_search_exa`, or `jina` `primer` for current date) so your decomposition uses exact entity names and versions.
 4. **Decompose into non-overlapping tracks:**
    - Narrow or focused topic: answer directly or spawn at most **2** subagents.
    - Broad multi-angle topic: decompose into **3 to 5** non-overlapping sub-questions (cap at **2 to 3** on slow or high-effort reasoning models).
@@ -49,6 +52,7 @@ Avoid duplicating identical queries across all four MCP servers. Route each trac
 | **Semantic discovery, companies/people, structured synthesis** | `exa`: `web_search_exa` -> `web_fetch_exa`; `agent_run` (broad enrichment) | Pass both `query` (describing the ideal page; supports `category:company` / `category:people`) and `objective`. Cap `web_fetch_exa` with `maxCharacters`. Reserve `agent_run` (with `outputSchema` and bounded `effort`) for multi-step tables/enrichment — never single lookups; if still running, resume with `runId` alone rather than starting a duplicate run. |
 | **Academic papers, PDFs, passage extraction, reranking** | `jina`: `search_arxiv`, `search_ssrn`, `search_web` -> `read_url`; `extract_pdf`, `sort_by_relevance`, `deduplicate_strings` | Pass arrays of up to 5 queries/URLs in one call for concurrency (`tbs`: `qdr:d\|w\|m\|y`). Always pass `question` (and `topk`) to `read_url` so only answering passages enter context; leave `ocr: false` unless HTML/text extraction fails (~40x token cost). For `extract_pdf` images in `>150K` sessions, inspect images inside the subagent and return text-only findings. |
 | **News, protected pages, whole-site doc mapping/crawling** | `tavily`: `tavily_search` -> `tavily_extract`; `tavily_map` -> `tavily_crawl`; `tavily_research` | Use `topic: "news"` for current events and `search_depth: "advanced"` when `"basic"` misses; keep `include_raw_content: false` and read chosen URLs via `tavily_extract` (with `query`, `extract_depth: "advanced"` for protected sites or complex tables). Pair `tavily_map` with bounded `tavily_crawl` (`select_paths`, `max_depth`, `limit`) to survey one documentation site. Reserve `tavily_research` (`20 req/min`) for broad subtopics. *(Older Tavily servers may expose hyphenated names `tavily-search` / `tavily-extract`.)* |
+| **Local knowledge vault, prior notes & internal decisions** | `2brain` (facade): `tb_query` (`search`, `grep`, `context`, `neighborhood`, `content`, `overview`) — or full-tools equivalents `tb_search`, `tb_grep`, `tb_context`, `tb_content` | Use `search` for ranked multi-term/conceptual BM25 lookup and `grep` for exact literal identifiers or error codes (`SEM-09`); expand linked notes via `context` / `neighborhood` and read full notes via `content` before citing exact claims. Keep research tracks strictly read-only (`tb_query` only; never call `tb_mutate` inside subagents). |
 | **Zero-MCP fallback or local repo context** | Built-in `search_web` / `read_file` | Use whenever search MCP servers are unavailable or when correlating external research with local repository files. |
 
 ## Step 3 — Gather in Parallel (1x Quota & Standalone IDE Fallback)
@@ -56,7 +60,7 @@ Avoid duplicating identical queries across all four MCP servers. Route each trac
 - **Antigravity CLI / Desktop App / IDE extension (`invoke_subagent` available):**
   - Spawn all research tracks **in parallel in a single turn** using built-in subagents only — **never** define custom `agents/*.md` or call `define_subagent` (custom agents incur a 4x Gemini quota multiplier on `agy >= 1.5.17`).
   - **Crucial subagent type rule:**
-    - Use `invoke_subagent(TypeName="self", Model="flash", ...)` for tracks that invoke MCP search servers (`keenable`, `exa`, `jina`, `tavily`), because `self` inherits `call_mcp_tool` at 1x standard quota. Explicitly instruct every `self` worker to stay **strictly read-only** (no file edits, no workspace writes, no mutating shell commands).
+    - Use `invoke_subagent(TypeName="self", Model="flash", ...)` for tracks that invoke MCP servers (`keenable`, `exa`, `jina`, `tavily`, `2brain`), because `self` inherits `call_mcp_tool` at 1x standard quota. Explicitly instruct every `self` worker to stay **strictly read-only** (no file edits, no workspace writes, no `tb_mutate`, no mutating shell commands).
     - Use `invoke_subagent(TypeName="research", Model="flash", ...)` for tracks using only built-in `search_web` or read-only local codebase inspection (or when no search MCP servers are configured).
   - Do not poll subagents in a loop; end the turn cleanly and react as completions arrive.
 - **Standalone Antigravity IDE fallback (`invoke_subagent` unavailable):**
@@ -87,4 +91,5 @@ Include all five constraints in every worker prompt:
    - **Key Findings:** Organized by decision axis or sub-question (not by raw search engine dump), with inline clickable citations `[source](url)`, publication/access dates, and exact figures or quotes from primary sources.
    - **Comparison / Synthesis Matrix:** Compact Markdown table when comparing options, tools, benchmarks, or trade-offs.
    - **Unresolved & Conflicting Evidence:** Brief explicit list of missing data, gated/unverified sources, or unresolved contradictions between primary sources (never hide gaps).
-   - **Sources & Backends Used:** Compact footnote listing which search backends contributed (for reproducibility).
+   - **Sources & Backends Used:** Compact footnote listing which search and knowledge backends contributed (for reproducibility).
+3. **Optional durable vault capture (`2brain`):** Research tracks remain strictly read-only. Only after synthesizing and verifying the final report — and only when the user asks or confirms — save durable findings to `2brain` (following read-before-write `SEM-02` and preview/dry-run safety rules).
