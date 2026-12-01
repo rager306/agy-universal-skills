@@ -11,6 +11,7 @@ Curated, stack-agnostic skills bundle for **Google Antigravity** (Ubuntu CLI `ag
 | --- | --- | --- |
 | `clean-code` | Universal (all surfaces) | Readability, naming, small functions, error handling, and unit test quality framework. |
 | `ddia-systems` | Universal (all surfaces) | Data-intensive systems architecture (storage engines, replication, partitioning, consistency, streaming). |
+| `deep-research` | Universal + optional MCPs (`keenable`, `exa`, `jina`, `tavily`) *(inline fallback for standalone IDE)* | Multi-agent primary-source research routing across available search MCPs or built-in `search_web` at 1× standard quota. |
 | `adhd` | CLI / App / IDE ext *(CLI fallback for standalone IDE)* | Parallel divergent ideation under isolated cognitive frames (uses built-in `research` subagents at 1× quota). |
 | `ast-grep` | Requires `ast-grep` CLI | Structural AST code search and rule authoring across languages. |
 | `codebase-memory` | Requires `codebase-memory-mcp` | Structural code-graph exploration, call-path tracing, and impact analysis via `codebase-memory-mcp`. |
@@ -38,4 +39,4 @@ Pair with [`agy-workflow-hygiene`](https://github.com/rager306/agy-workflow-hygi
 
 ## Attribution & License
 
-Bundle packaging is MIT-licensed. Individual third-party skills retain their original MIT attribution and notices (`clean-code` & `ddia-systems` by `wondelai`; `adhd` by `UditAkhourii`).
+Bundle packaging is MIT-licensed. Individual third-party skills retain their original licenses and attribution notices (`clean-code` & `ddia-systems` by `wondelai`, MIT; `adhd` by `UditAkhourii`, MIT; `deep-research` adapted from `google-gemini/demolab`, Apache-2.0).

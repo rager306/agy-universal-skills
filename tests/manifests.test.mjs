@@ -92,7 +92,7 @@ function assertStrictYamlFrontmatter(frontmatter, label) {
 test("every skill folder has valid strict-YAML SKILL.md frontmatter, <=24KB, compatibility where required, IDE fallback for subagent skills, and valid local links across all markdown files", () => {
   const skillsDir = path.join(ROOT, "skills");
   const entries = fs.readdirSync(skillsDir, { withFileTypes: true }).filter((e) => e.isDirectory());
-  assert.ok(entries.length >= 6);
+  assert.ok(entries.length >= 7);
   let totalDescriptionChars = 0;
 
   for (const entry of entries) {
