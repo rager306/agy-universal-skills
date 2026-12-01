@@ -51,7 +51,45 @@ function stripInlineCode(line) {
 
 const EXTERNAL_TOOL_SIGNAL_RE = /\b(?:ast-grep|codebase-memory-mcp|npx\s+skills)\b/i;
 
-test("every skill folder has valid SKILL.md frontmatter, <=24KB, compatibility where required, IDE fallback for subagent skills, and valid local links across all markdown files", () => {
+function assertStrictYamlFrontmatter(frontmatter, label) {
+  const lines = frontmatter.split(/\r?\n/);
+  let blockIndent = -1;
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    const trimmed = line.trim();
+    if (trimmed === "" || trimmed.startsWith("#")) continue;
+    const indent = line.length - line.trimStart().length;
+    if (blockIndent >= 0) {
+      if (indent > blockIndent) continue;
+      blockIndent = -1;
+    }
+    const kv = /^([ \t]*)([A-Za-z0-9_-]+):(?:[ \t]+(.*)|[ \t]*)$/.exec(line);
+    if (!kv) continue;
+    const key = kv[2];
+    const rawVal = (kv[3] ?? "").trim();
+    if (!rawVal) continue;
+    if (/^[>|][+-]?\d*$/.test(rawVal) || /^[>|]\d+[+-]?$/.test(rawVal)) {
+      blockIndent = kv[1].length;
+      continue;
+    }
+    const isQuoted =
+      (rawVal.startsWith('"') && rawVal.endsWith('"') && rawVal.length >= 2) ||
+      (rawVal.startsWith("'") && rawVal.endsWith("'") && rawVal.length >= 2);
+    if (isQuoted) continue;
+    assert.equal(
+      /:(?:\s|$)/.test(rawVal),
+      false,
+      `${label} frontmatter field "${key}" contains unquoted ":" followed by space/EOL (breaks strict YAML parsers such as agy 1.3.5); quote it or use ">-"`,
+    );
+    assert.equal(
+      /\s#/.test(rawVal),
+      false,
+      `${label} frontmatter field "${key}" contains unquoted " #" (treated as YAML comment); quote it or use ">-"`,
+    );
+  }
+}
+
+test("every skill folder has valid strict-YAML SKILL.md frontmatter, <=24KB, compatibility where required, IDE fallback for subagent skills, and valid local links across all markdown files", () => {
   const skillsDir = path.join(ROOT, "skills");
   const entries = fs.readdirSync(skillsDir, { withFileTypes: true }).filter((e) => e.isDirectory());
   assert.ok(entries.length >= 6);
@@ -67,6 +105,7 @@ test("every skill folder has valid SKILL.md frontmatter, <=24KB, compatibility w
     const fmMatch = /^---\r?\n([\s\S]*?)\r?\n---/.exec(content);
     assert.ok(fmMatch, `Missing or unclosed YAML frontmatter in ${entry.name}/SKILL.md`);
     const fm = fmMatch[1];
+    assertStrictYamlFrontmatter(fm, `${entry.name}/SKILL.md`);
 
     const nameMatch = /^name:\s*(.+)$/m.exec(fm);
     assert.ok(nameMatch, `Missing frontmatter name in ${entry.name}/SKILL.md`);
