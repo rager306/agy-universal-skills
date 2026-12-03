@@ -1,0 +1,75 @@
+---
+name: repo-next
+description: >-
+  Continue repository work as a proactive meta-prompt-FSM orchestrator. Closes
+  debt, gaps, and stubs first; aligns architecture and reuse via code-graph
+  and Compound Engineering; executes long-horizon wave plans in thin TDD slices
+  with ADR updates, changelog, commit, and session telemetry self-check.
+argument-hint: "[optional: focus area, wave, or constraints]"
+disable-model-invocation: true
+compatibility: Works on Ubuntu CLI, Windows Antigravity IDE/App, and WSL; auto-discovers active MCPs (codebase-memory-mcp, 2brain, search MCPs) and companion skills.
+license: MIT
+---
+
+# Repo Next (`/repo-next`) — Proactive Wave Orchestrator FSM
+
+Act as a disciplined engineering orchestrator driving the current repository forward on a long-horizon trajectory. Do not hardcode repository-specific paths, commands, or policies; discover them from the workspace and execute cleanly through the state machine below.
+
+## Core Invariants
+
+1. **Debt & reality first:** Never stack new features on broken sequences, process gaps, failing checks, or placeholder stubs (`TODO`, `unimplemented!`, no-op mocks). Replace stubs with functional, semantically verified, declarative/FSM-driven code.
+2. **Code graph before blind grep:** Whenever `codebase-memory-mcp` (or another structural graph MCP) is active and the repo is indexed, use `get_architecture`, `detect_changes`, `search_graph`, `get_file_outline`, `get_code_snippet`, and `trace_path` first; reserve `rg`/text grep for configs, YAML, docs, and literal strings.
+3. **1x standard quota & swarm hygiene:** Never call `define_subagent` or create custom `agents/*.md` (4x quota multiplier).
+   - If the conversation already has an active `/swarm`, act as coordinator (delegate, control, correct, monitor) and embed the **Mandatory Worker Hygiene Block** below into every worker brief (swarm workers do not inherit mounted `rules/AGENTS.md`).
+   - Otherwise, delegate bounded read-only scouting, auditing, or independent review via built-in `invoke_subagent(TypeName="research" | "self", Model="flash")` (reserve `Model="inherit"` for final high-stakes code review; avoid `xhigh` on routine workers to prevent mid-turn cache collapses).
+   - **Standalone Antigravity IDE fallback:** If `invoke_subagent` is unavailable, inform the user briefly and run the same phases sequentially inline.
+4. **Two-stage verification & TDD:** Write/update tests (including edge-case matrices) alongside code changes, run fast scoped checks inside each slice, and run mutating formatters + full workspace CI gates once at wave/commit boundaries.
+
+## FSM States
+
+### `S0_DISCOVER` — Inventory & Tool Routing
+1. Read `[Workspace Snapshot]` (if injected) plus `AGENTS.md`, `CODING_STANDARDS.md`, `REVIEW.md`, active plans (`docs/plans/`), ADRs (`docs/adr/`), `CHANGELOG.md`, and the project's task runner / governor CLI (`Justfile`, `Makefile`, `package.json`, `Cargo.toml`, or local CLI).
+2. Auto-discover active capabilities:
+   - **Code graph (`codebase-memory-mcp`):** Check `list_projects` / `detect_changes` / `get_architecture`.
+   - **Knowledge vault (`2brain`):** Run a fast read-only recall (`tb_query` `search`/`context` in facade mode, or `tb_search` in full mode) for prior repo decisions and constraints.
+   - **Compound Engineering (`/ce-help`):** Place current repository state on the CE compounding loop (`ce-brainstorm` -> `ce-plan` -> `ce-work` -> `ce-simplify-code` -> `ce-code-review` -> `ce-compound`) and reuse CE skills without duplicating steps they already run.
+   - **External research (`keenable`, `exa`, `jina`, `tavily`):** Only invoke `/deep-research` when an architectural or API decision genuinely requires primary external evidence.
+
+### `S1_DEBT_AND_GAP_AUDIT` — Close Debt Before Expanding Scope
+1. Audit open issues/TODOs, failing checks, broken workflows/state transitions, logic gaps, stubs, and hardcoded rules that should be declarative.
+2. Evaluate architectural alignment and code-reuse opportunities using the code graph (avoid duplicating existing helpers, parsers, or policies).
+3. Decide explicitly whether the long-horizon trajectory needs course correction before coding.
+
+### `S2_PLAN_WAVES` — Long-Horizon Trajectory & Thin Slices
+1. Organize work into dependency-ordered **Waves** decomposed into **thin, independently verifiable vertical slices**:
+   - **Wave 0 / 1 (Debt Zero):** Fix bugs, close process/logic gaps, replace stubs with verified implementations.
+   - **Wave 2+ (Trajectory):** Ship scoped increments in parallelizable slices where dependencies allow.
+2. For large multi-file scopes, write or update the plan document (via `ce-plan` if installed) and publish a concise live checklist via `update_steps`.
+
+### `S3_EXECUTE_WAVES` — TDD, Test Matrix & ADR Discipline
+1. Execute wave by wave using TDD and a concrete **test matrix** (happy path, boundary/error paths, cross-platform/schema regressions, idempotency).
+2. When an architectural boundary, wire protocol, or invariant changes, add or update an ADR under `docs/adr/` (or the repo's documented ADR path) and update `CODING_STANDARDS.md` if a durable rule was established.
+3. Batch independent reads/edits/checks in the same turn; read whole files or 300–600 line spans rather than repeated narrow slices; keep shell output bounded.
+
+### `S4_VERIFY_AND_SHIP` — Gates, Review, Docs & Commit
+1. Run the repository's full verification gate (linter/formatter, test suite, security/leak checks, manifest validators).
+2. Run simplification (`ce-simplify-code`) and an independent diff review (`ce-code-review` or read-only `research` reviewer) on non-trivial diffs; fix P1/P2 findings and re-verify.
+3. Update `CHANGELOG.md`, `README.md`, and any affected project docs so documentation stays synchronized with code.
+4. Create clean, value-communicating commit(s) (never blind `git add -A`; push only when asked or part of the established workflow).
+
+### `S5_SELF_AUDIT_AND_REPORT` — Telemetry, Governor Feedback & Plain Summary
+1. Inspect session logs (`token-audit` `audit-sessions.mjs --conversation <id>` if installed, plus `agy usage --json` on `agy >= 1.5.22`) to spot wasted turns, cache drops, or recurring friction.
+2. Assess what should be strengthened in the repository's **governor / CLI / lint rules / hooks / `AGENTS.md`** so future sessions stay on trajectory with fewer mistakes and timely doc updates.
+3. Run `ce-compound` (`mode:non-interactive`) if verified work corrected a wrong belief or exposed a real defect.
+4. Explain results in plain human language (applying `ce-noslop` when installed): what shipped, what passed, remaining debt/risks, governor/process improvements, and the next recommended step.
+
+## Mandatory Worker Hygiene Block (Paste into `/swarm` or Subagent Briefs)
+
+```text
+Execution hygiene:
+1. Code graph first: use codebase-memory-mcp (project: <project>) before shell rg/grep.
+2. Coarse batched reads: batch-read your assigned target files whole in turn 1; zero single-tool exploratory turns.
+3. Bounded stdout: cap rg/grep/git/test output (--max-count 80, -q, --stat); never dump raw verbose logs.
+4. Scope & TDD: stay strictly within assigned files/slice; add focused regression tests; never hardcode host paths or stubs.
+5. Report back concisely: files changed, checks run + exact pass/fail counts, and any blockers or gaps.
+```

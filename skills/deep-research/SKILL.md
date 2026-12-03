@@ -6,15 +6,12 @@ description: >-
   or built-in search_web, verifying primary sources, and synthesizing a cited
   report. Use for broad surveys, multi-angle investigations, or comparisons;
   skip for simple factual lookups.
-compatibility: >-
-  Works out of the box with built-in search_web; automatically leverages
-  keenable, exa, jina, tavily, and 2brain MCP servers when enabled in
-  Antigravity.
+compatibility: Works out of the box with built-in search_web; automatically leverages keenable, exa, jina, tavily, and 2brain MCP servers when enabled in Antigravity.
 license: Apache-2.0
 metadata:
   author: Google Gemini (adapted for multi-MCP Antigravity)
   upstream: "google-gemini/demolab/skills/deep-research"
-  version: "1.1.1"
+  version: "1.1.2"
 ---
 
 # Deep Research (Multi-MCP Antigravity Edition)

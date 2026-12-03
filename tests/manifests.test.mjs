@@ -92,8 +92,9 @@ function assertStrictYamlFrontmatter(frontmatter, label) {
 test("every skill folder has valid strict-YAML SKILL.md frontmatter, <=24KB, compatibility where required, IDE fallback for subagent skills, and valid local links across all markdown files", () => {
   const skillsDir = path.join(ROOT, "skills");
   const entries = fs.readdirSync(skillsDir, { withFileTypes: true }).filter((e) => e.isDirectory());
-  assert.ok(entries.length >= 7);
+  assert.ok(entries.length >= 10);
   let totalDescriptionChars = 0;
+  let manualOnlyCount = 0;
 
   for (const entry of entries) {
     const skillDir = path.join(skillsDir, entry.name);
@@ -134,7 +135,12 @@ test("every skill folder has valid strict-YAML SKILL.md frontmatter, <=24KB, com
       break;
     }
     assert.ok(parsedDesc.length >= 20, `Missing or empty frontmatter description in ${entry.name}/SKILL.md`);
-    totalDescriptionChars += parsedDesc.length;
+    const isManualOnly = /^disable-model-invocation:\s*true\b/m.test(fm);
+    if (isManualOnly) {
+      manualOnlyCount += 1;
+    } else {
+      totalDescriptionChars += parsedDesc.length;
+    }
 
     const body = content.slice(fmMatch[0].length);
     if (fs.existsSync(path.join(skillDir, "references"))) {
@@ -184,8 +190,9 @@ test("every skill folder has valid strict-YAML SKILL.md frontmatter, <=24KB, com
       }
     }
   }
+  assert.ok(manualOnlyCount >= 3, `Expected >= 3 manual-only slash-command skills, found ${manualOnlyCount}`);
   assert.ok(
     totalDescriptionChars <= 3_000,
-    `Total Turn-1 skill description footprint (${totalDescriptionChars} chars) exceeds 3,000-char budget`,
+    `Total Turn-1 active skill description footprint (${totalDescriptionChars} chars) exceeds 3,000-char budget`,
   );
 });

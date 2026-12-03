@@ -17,6 +17,16 @@ Curated, stack-agnostic skills bundle for **Google Antigravity** (Ubuntu CLI `ag
 | `codebase-memory` | Requires `codebase-memory-mcp` | Structural code-graph exploration, call-path tracing, and impact analysis via `codebase-memory-mcp`. |
 | `find-skills` | Requires Node/`npx` | Discover and evaluate community agent skills via `npx skills`. |
 
+## Universal Slash Commands (`0` Turn-1 Tokens, `disable-model-invocation: true`)
+
+These skills register native `/<name>` slash commands across CLI, Desktop App, and IDE with **zero Turn-1 prompt footprint** and auto-discover active MCPs (`codebase-memory-mcp`, `2brain`, search MCPs), Compound Engineering (`/ce-help`), and companion plugins:
+
+| Slash Command | Purpose |
+| --- | --- |
+| `/repo-pulse` | Fast `<30s` read-only orientation (git state, code graph, vault recall, active plans/ADRs) recommending the single best next command. |
+| `/repo-next` | Proactive meta-prompt-FSM orchestrator: closes debt, gaps, and stubs first -> aligns architecture & reuse -> executes long-horizon waves in thin TDD slices with ADR/CHANGELOG/commit updates and session self-audit (coordinates `/swarm` or 1× built-in subagents, with standalone IDE fallback). |
+| `/repo-wrapup` | End-of-session / milestone review: audits diff vs. plan/tests/ADRs/docs, inspects `token-audit` & `agy usage`, proposes concrete improvements to the repo's governor/CLI/rules, runs `ce-compound`/`ce-retro`, and explains outcomes in plain language (`ce-noslop`). |
+
 ## Install & Update
 
 ### Ubuntu CLI (`agy`) and Ubuntu WSL

@@ -2,13 +2,13 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "universal-skills",
   "displayName": "Universal Skills",
-  "version": "1.1.1",
-  "description": "Curated stack-agnostic Antigravity skills for clean code, distributed systems design, deep multi-MCP research, structural AST search, code-graph exploration, divergent ideation, and skill discovery (zero custom agents, 1x standard quota).",
+  "version": "1.2.0",
+  "description": "Curated stack-agnostic Antigravity skills for clean code, distributed systems design, deep multi-MCP research, structural AST search, code-graph exploration, divergent ideation, skill discovery, and zero-Turn-1 universal slash commands (/repo-next, /repo-wrapup, /repo-pulse) (zero custom agents, 1x standard quota).",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
-    "Review this module for readability, naming, and error handling using clean-code",
-    "Run /deep-research to compare architecture trade-offs across primary sources",
-    "Run /adhd to explore non-obvious architecture options for this design problem"
+    "Run /repo-pulse to orient on repository state and pick the next high-leverage step",
+    "Run /repo-next to close debt first and execute the next wave in thin TDD slices",
+    "Run /repo-wrapup to audit implementation, session telemetry, and governor improvements"
   ],
   "author": {
     "name": "Aleksei Podolinnyi",

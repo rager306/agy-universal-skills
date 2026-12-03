@@ -1,0 +1,69 @@
+---
+name: repo-wrapup
+description: >-
+  Wrap up a session or milestone: audit implementation diff against plans,
+  test matrices, ADRs, and docs; analyze session logs and token/quota
+  telemetry; propose concrete improvements to the repository governor, CLI,
+  or rules to prevent drift; capture durable lessons; and explain outcomes in
+  plain language.
+argument-hint: "[optional: commit range, scope, or 'with-handoff']"
+disable-model-invocation: true
+compatibility: Works on Ubuntu CLI, Windows Antigravity IDE/App, and WSL; automatically integrates token-audit, agy-doctor, agy usage, codebase-memory-mcp, 2brain, agy-dream, and Compound Engineering skills when present.
+license: MIT
+---
+
+# Repo Wrap-Up (`/repo-wrapup`) — Implementation, Telemetry & Governor Review
+
+Perform a rigorous end-of-session or end-of-milestone review that inspects both **what was built** and **how the agent executed**, identifies durable improvements to keep future runs on trajectory, and summarizes outcomes in plain language.
+
+## Standalone IDE & 1x Quota Rule
+
+- Use built-in `invoke_subagent(TypeName="research", Model="flash")` only if the diff or log volume warrants parallel read-only auditing; never call `define_subagent` or custom `agents/*.md` (4x quota trap).
+- In standalone Antigravity IDE where `invoke_subagent` is unavailable, execute all five phases directly inline.
+
+## Phase 1 — Implementation & Doc-Sync Audit
+
+1. Inspect `git status --short`, recent session commits (`git log --oneline -n 10`), and `git diff --stat` (plus `codebase-memory-mcp` `detect_changes` when indexed).
+2. Audit five concrete dimensions:
+   - **Completeness vs. plan:** Did every planned slice ship, or were items deferred?
+   - **Zero stubs / zero hardcoding:** Scan changed files for leftover `TODO`, `FIXME`, `unimplemented!`, temporary debug output, or hardcoded thresholds/paths that belong in config.
+   - **Test matrix & verification:** Confirm unit/integration/regression tests cover the modified behavior and that the repo's verification gate passed after the final edit.
+   - **Architecture & ADR hygiene:** Check whether module boundaries held and whether significant design decisions were recorded in `docs/adr/` (or repo equivalent).
+   - **Documentation freshness:** Verify `CHANGELOG.md`, `README.md`, `AGENTS.md`, and `CODING_STANDARDS.md` reflect any changed flags, behaviors, or contracts.
+
+## Phase 2 — Session Log & Token/Quota Telemetry Audit
+
+Run available local diagnostics (fail-open if an optional tool is not installed):
+1. **Session transcript audit (`workflow-hygiene`):** Run `audit-sessions.mjs --conversation <current-conversation-id>` (or `--sessions 5 --root-only` if session ID is not passed) to inspect:
+   - Cache hit rate and short (`<120s`) non-checkpoint cache drops + culprits.
+   - Genuine unbatched single-tool turns (`target < 15%`), zero-tool yields, and `manage_task(status)` polling.
+   - Oversized step outputs (`>10 KiB`) and `spill_rereads`.
+   - `edit_file` mismatch rate, failed full-gate runs, and `rg/grep` vs `codebase-memory-mcp` ratio.
+   - Subagent model mix (flag any unnecessary `xhigh` or custom 4x agent calls).
+2. **Quota snapshot (`agy >= 1.5.22`):** Run `agy usage --json` (read-only, zero conversation overhead) to check remaining 5h and weekly quota pools.
+3. **Environment check (optional):** If hook/MCP/rule drift occurred, run `/agy-doctor` (`node <plugin-root>/skills/agy-doctor/scripts/doctor.mjs`, which defaults to the current working directory across Linux, Windows, and WSL).
+
+## Phase 3 — Governor, CLI & Process Strengthening
+
+Turn session findings into **1 to 3 concrete, enforceable improvements** (ordered by cheapest durable form):
+1. **Repository governor / CLI / CI gates:** What check, schema validator, doc-sync gate, or invariant test should be added to the project's governor CLI, linter, or CI so the errors or drift observed in this session cannot recur?
+2. **Rules & standards:** Update `CODING_STANDARDS.md` or `AGENTS.md` only for durable defect classes not yet enforced automatically.
+3. **Compounding & memory capture:**
+   - Invoke `ce-compound` (`mode:non-interactive`) if verified work corrected a wrong belief, failed approach, or real defect.
+   - Recommend (or run if asked) `ce-retro` when systemic harness/environment papercuts cost significant effort.
+   - If `agy-dream` is installed and memory drift surfaced, note `/dream`.
+   - If `2brain` MCP is active, propose durable architectural takeaways to store — **never call `tb_mutate` without user confirmation**, and always follow read-before-write (`SEM-02`).
+
+## Phase 4 — Plain-Language Summary (`ce-noslop`)
+
+Write the user-facing wrap-up cleanly (applying `ce-noslop` rules: decision first, exact facts/numbers, clickable file links, zero filler):
+1. **What actually works now:** Plain-language summary of shipped behavior with links to key files and commit SHAs.
+2. **Verification & telemetry snapshot:** Gate pass/fail counts + key session efficiency metrics (cache hit %, main waste source if any, quota remaining).
+3. **Remaining debt & open risks:** Explicit list of anything unfinished, deferred, or unverified.
+4. **Governor / process upgrades:** Concrete improvements applied or recommended for the project's governor/CLI/docs.
+5. **Recommended next step:** Route cleanly using `/ce-help` conventions (e.g., ready-to-run `/repo-next ...`, `/ce-debug ...`, or `/ce-plan ...`).
+
+## Phase 5 — Continuity (When Context Is High or Requested)
+
+If active context is high (`>300K` tokens), the user passed `with-handoff`, or a major milestone just completed:
+- Create a structured handoff via `ce-handoff` (stored in `<repo-root>/.compound-engineering/ce-handoff/` when configured) and, inside Herdr, schedule `/compact-seam` at the end of the turn.
