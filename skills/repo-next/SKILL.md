@@ -19,11 +19,11 @@ Act as a disciplined engineering orchestrator driving the current repository for
 
 1. **Debt & reality first:** Never stack new features on broken sequences, process gaps, failing checks, or placeholder stubs (`TODO`, `unimplemented!`, no-op mocks). Replace stubs with functional, semantically verified, declarative/FSM-driven code.
 2. **Code graph before blind grep:** Whenever `codebase-memory-mcp` (or another structural graph MCP) is active and the repo is indexed, use `get_architecture`, `detect_changes`, `search_graph`, `get_file_outline`, `get_code_snippet`, and `trace_path` first; reserve `rg`/text grep for configs, YAML, docs, and literal strings.
-3. **1x standard quota & swarm hygiene:** Never call `define_subagent` or create custom `agents/*.md` (4x quota multiplier).
-   - If the conversation already has an active `/swarm`, act as coordinator (delegate, control, correct, monitor) and embed the **Mandatory Worker Hygiene Block** below into every worker brief (swarm workers do not inherit mounted `rules/AGENTS.md`).
-   - Otherwise, delegate bounded read-only scouting, auditing, or independent review via built-in `invoke_subagent(TypeName="research" | "self", Model="flash")` (reserve `Model="inherit"` for final high-stakes code review; avoid `xhigh` on routine workers to prevent mid-turn cache collapses).
+3. **1x standard quota & swarm hygiene:** Never call `define_subagent` or create custom `agents/*.md` (avoids custom-agent quota regressions).
+   - If the conversation already has an active `/swarm`, act as coordinator (delegate, control, correct, monitor): embed the **Mandatory Worker Hygiene Block** below into every worker brief (swarm workers do not inherit mounted `rules/AGENTS.md`), NEVER run routine workers on `xhigh` (use `flash` or `high`), pin any swarm `monitor` to `flash`, and explicitly `kill` finished workers and monitor after `[done]` so sessions do not stay hung.
+   - Otherwise, delegate bounded read-only scouting, auditing, or independent review via built-in `invoke_subagent(TypeName="research" | "self", Model="flash")` (reserve `Model="inherit"` for final high-stakes code review; never run routine subagents on `xhigh`).
    - **Standalone Antigravity IDE fallback:** If `invoke_subagent` is unavailable, inform the user briefly and run the same phases sequentially inline.
-4. **Two-stage verification & TDD:** Write/update tests (including edge-case matrices) alongside code changes, run fast scoped checks inside each slice, and run mutating formatters + full workspace CI gates once at wave/commit boundaries.
+4. **Two-stage verification & TDD:** Record the baseline `git rev-parse --short HEAD` at wave start, write/update tests (including edge-case matrices) alongside code changes, run fast scoped checks inside each slice, and run mutating formatters + full workspace CI gates once at wave/commit boundaries.
 
 ## FSM States
 
@@ -67,9 +67,9 @@ Act as a disciplined engineering orchestrator driving the current repository for
 
 ```text
 Execution hygiene:
-1. Code graph first: use codebase-memory-mcp (project: <project>) before shell rg/grep.
-2. Coarse batched reads: batch-read your assigned target files whole in turn 1; zero single-tool exploratory turns.
+1. Code graph first: use codebase-memory-mcp (project: <project>) before shell rg/grep; prefer parallel whole-file read_file over repeated narrow slices or micro-MCP calls.
+2. Zero single-tool exploratory turns: batch-read assigned target files in turn 1 and chain dependent shell checks.
 3. Bounded stdout: cap rg/grep/git/test output (--max-count 80, -q, --stat); never dump raw verbose logs.
-4. Scope & TDD: stay strictly within assigned files/slice; add focused regression tests; never hardcode host paths or stubs.
-5. Report back concisely: files changed, checks run + exact pass/fail counts, and any blockers or gaps.
+4. Scope & TDD: stay strictly within assigned files/slice; add focused regression tests; never hardcode host paths or stubs; re-read mutated files before edit_file.
+5. Structured handoff: reply using HANDOFF: <role> -> coordinator (Context, Findings, Files Modified, Checks Run + pass/fail counts, Open Questions / Blockers).
 ```

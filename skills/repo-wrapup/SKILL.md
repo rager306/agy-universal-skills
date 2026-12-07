@@ -24,12 +24,13 @@ Perform a rigorous end-of-session or end-of-milestone review that inspects both 
 ## Phase 1 — Implementation & Doc-Sync Audit
 
 1. Inspect `git status --short`, recent session commits (`git log --oneline -n 10`), and `git diff --stat` (plus `codebase-memory-mcp` `detect_changes` when indexed).
-2. Audit five concrete dimensions:
-   - **Completeness vs. plan:** Did every planned slice ship, or were items deferred?
-   - **Zero stubs / zero hardcoding:** Scan changed files for leftover `TODO`, `FIXME`, `unimplemented!`, temporary debug output, or hardcoded thresholds/paths that belong in config.
-   - **Test matrix & verification:** Confirm unit/integration/regression tests cover the modified behavior and that the repo's verification gate passed after the final edit.
-   - **Architecture & ADR hygiene:** Check whether module boundaries held and whether significant design decisions were recorded in `docs/adr/` (or repo equivalent).
-   - **Documentation freshness:** Verify `CHANGELOG.md`, `README.md`, `AGENTS.md`, and `CODING_STANDARDS.md` reflect any changed flags, behaviors, or contracts.
+2. Audit six concrete gates in fixed order and record a compact scorecard (`Ready for PR: YES | NO`):
+   - **Build / Typecheck:** Clean compile / typecheck (`PASS | FAIL | N/A`).
+   - **Lint / Format:** Linter and read-only format check (`PASS | FAIL`).
+   - **Tests & Matrix:** Unit/integration/regression pass/fail counts covering modified behavior (`X/Y passed`).
+   - **Secrets / Stubs / Logs:** Zero leaked secrets, leftover `TODO`/`FIXME`/`unimplemented!`, stray debug logs, or hardcoded paths (`OK | N issues`).
+   - **Architecture & ADR hygiene:** Module boundaries held and significant design/protocol decisions recorded in `docs/adr/` (`OK | N gaps`).
+   - **Docs & Plan Sync:** Completeness vs. plan plus `CHANGELOG.md`, `README.md`, `AGENTS.md`, and `CODING_STANDARDS.md` freshness (`OK | N gaps`).
 
 ## Phase 2 — Session Log & Token/Quota Telemetry Audit
 
