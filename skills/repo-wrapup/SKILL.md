@@ -31,6 +31,7 @@ Perform a rigorous end-of-session or end-of-milestone review that inspects both 
    - **Secrets / Stubs / Logs:** Zero leaked secrets, leftover `TODO`/`FIXME`/`unimplemented!`, stray debug logs, or hardcoded paths (`OK | N issues`).
    - **Architecture & ADR hygiene:** Module boundaries held and significant design/protocol decisions recorded in `docs/adr/` (`OK | N gaps`).
    - **Docs & Plan Sync:** Completeness vs. plan plus `CHANGELOG.md`, `README.md`, `AGENTS.md`, and `CODING_STANDARDS.md` freshness (`OK | N gaps`).
+3. **Objective-Gap Verifier (tool-evidence check):** Verify every completion claim strictly against actual tool-result records from this session — explicitly flag any file edited after the last test/lint run, any unverified output/schema/CI state, or any threshold/warning that was dismissed without evidence.
 
 ## Phase 2 — Session Log & Token/Quota Telemetry Audit
 
