@@ -24,6 +24,7 @@ These skills register native `/<name>` slash commands across CLI, Desktop App, a
 | Slash Command | Purpose |
 | --- | --- |
 | `/repo-pulse` | Fast `<30s` read-only orientation (git state, code graph, vault recall, active plans/ADRs) recommending the single best next command. |
+| `/repo-analyze` | Deep read-only bird's-eye audit: compares Intent -> Wiring -> Reality, scores an evidence-backed 8-axis maturity matrix (`0–3`) including Agent-Harness Readiness, synthesizes 3 role perspectives, and outputs a prioritized Gap-to-Wave roadmap routed via `/ce-help` (1× built-in `research(flash)` scouts with standalone IDE fallback). |
 | `/repo-next` | Proactive meta-prompt-FSM orchestrator: closes debt, gaps, and stubs first -> aligns architecture & reuse -> executes long-horizon waves in thin TDD slices with ADR/CHANGELOG/commit updates and session self-audit (coordinates `/swarm` or 1× built-in subagents, with standalone IDE fallback). |
 | `/repo-wrapup` | End-of-session / milestone review: audits diff vs. plan/tests/ADRs/docs, inspects `token-audit` & `agy usage`, proposes concrete improvements to the repo's governor/CLI/rules, runs `ce-compound`/`ce-retro`, and explains outcomes in plain language (`ce-noslop`). |
 

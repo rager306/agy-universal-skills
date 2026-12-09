@@ -63,7 +63,7 @@ Write the user-facing wrap-up cleanly (applying `ce-noslop` rules: decision firs
 2. **Verification & telemetry snapshot:** Gate pass/fail counts + key session efficiency metrics (cache hit %, main waste source if any, quota remaining).
 3. **Remaining debt & open risks:** Explicit list of anything unfinished, deferred, or unverified.
 4. **Governor / process upgrades:** Concrete improvements applied or recommended for the project's governor/CLI/docs.
-5. **Recommended next step:** Route cleanly using `/ce-help` conventions (e.g., ready-to-run `/repo-next ...`, `/ce-debug ...`, or `/ce-plan ...`).
+5. **Recommended next step:** Route cleanly using `/ce-help` conventions (e.g., ready-to-run `/repo-analyze ...`, `/repo-next ...`, `/ce-debug ...`, or `/ce-plan ...`).
 
 ## Phase 5 — Continuity (When Context Is High or Requested)
 

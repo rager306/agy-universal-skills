@@ -17,6 +17,10 @@ test("plugin.json is valid and ships zero custom agents or hooks", () => {
   assert.ok(manifest.version);
   assert.ok(manifest.logo);
   assert.equal(fs.existsSync(path.join(ROOT, manifest.logo)), true);
+  assert.ok(
+    !Array.isArray(manifest.suggestedPrompts) || manifest.suggestedPrompts.length <= 3,
+    "plugin.json suggestedPrompts must have <= 3 items (agy plugin validate --strict)",
+  );
   assert.equal(fs.existsSync(path.join(ROOT, "agents")), false, "Must ship zero custom agents (R8 4x quota guard)");
   assert.equal(fs.existsSync(path.join(ROOT, "hooks.json")), false, "Universal skills bundle ships no hooks");
   assert.equal(
@@ -92,7 +96,7 @@ function assertStrictYamlFrontmatter(frontmatter, label) {
 test("every skill folder has valid strict-YAML SKILL.md frontmatter, <=24KB, compatibility where required, IDE fallback for subagent skills, and valid local links across all markdown files", () => {
   const skillsDir = path.join(ROOT, "skills");
   const entries = fs.readdirSync(skillsDir, { withFileTypes: true }).filter((e) => e.isDirectory());
-  assert.ok(entries.length >= 10);
+  assert.ok(entries.length >= 11);
   let totalDescriptionChars = 0;
   let manualOnlyCount = 0;
 
@@ -190,9 +194,17 @@ test("every skill folder has valid strict-YAML SKILL.md frontmatter, <=24KB, com
       }
     }
   }
-  assert.ok(manualOnlyCount >= 3, `Expected >= 3 manual-only slash-command skills, found ${manualOnlyCount}`);
+  assert.ok(manualOnlyCount >= 4, `Expected >= 4 manual-only slash-command skills, found ${manualOnlyCount}`);
   assert.ok(
     totalDescriptionChars <= 3_000,
     `Total Turn-1 active skill description footprint (${totalDescriptionChars} chars) exceeds 3,000-char budget`,
   );
+
+  // Verify /repo-analyze contract: manual-only, read-only, evidence-backed 8-axis matrix, /ce-help routing, IDE fallback
+  const analyzeRaw = stripBom(fs.readFileSync(path.join(skillsDir, "repo-analyze", "SKILL.md"), "utf8"));
+  assert.match(analyzeRaw, /^disable-model-invocation:\s*true\b/m);
+  assert.match(analyzeRaw, /read-only/i);
+  assert.match(analyzeRaw, /8-Axis/i);
+  assert.match(analyzeRaw, /\/ce-help/);
+  assert.match(analyzeRaw, /UNVERIFIED/);
 });

@@ -29,6 +29,7 @@ Execute all applicable read-only probes in parallel:
 2. **Urgent Debt / Blockers:** Failing checks, stale docs, open bugs/stubs, or memory drift (max 3 bullets; write "None detected" if clean).
 3. **Relevant Context:** Top 1–2 pointers from `2brain`, `docs/adr/`, or `docs/solutions/` (omit if none).
 4. **Recommended Next Command:** Exactly one primary command (with one alternative only if user preference decides), e.g.:
+   - `/repo-analyze [focus]` — deep read-only audit across Intent vs. Reality, 8-axis maturity matrix, and Gap-to-Wave roadmap.
    - `/repo-next <focus>` — close debt and execute the next wave of thin slices.
    - `/repo-wrapup` — audit completed work, session logs, and governor improvements.
    - `/ce-plan <scope>` / `/ce-debug <bug>` / `/deep-research <topic>` — when planning, diagnosis, or external research comes first.
