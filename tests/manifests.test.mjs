@@ -200,11 +200,15 @@ test("every skill folder has valid strict-YAML SKILL.md frontmatter, <=24KB, com
     `Total Turn-1 active skill description footprint (${totalDescriptionChars} chars) exceeds 3,000-char budget`,
   );
 
-  // Verify /repo-analyze contract: manual-only, read-only, evidence-backed 8-axis matrix, /ce-help routing, IDE fallback
+  // Verify /repo-analyze contract: manual-only, longitudinal manifest + review-dd-mm-yyyy.jsonl, 8-axis matrix, /ce-help routing
   const analyzeRaw = stripBom(fs.readFileSync(path.join(skillsDir, "repo-analyze", "SKILL.md"), "utf8"));
   assert.match(analyzeRaw, /^disable-model-invocation:\s*true\b/m);
   assert.match(analyzeRaw, /read-only/i);
   assert.match(analyzeRaw, /8-Axis/i);
   assert.match(analyzeRaw, /\/ce-help/);
   assert.match(analyzeRaw, /UNVERIFIED/);
+  assert.match(analyzeRaw, /\.compound-engineering\/artifacts\/explainers/);
+  assert.match(analyzeRaw, /manifest\.json/);
+  assert.match(analyzeRaw, /review-dd-mm-yyyy\.jsonl/);
+  assert.match(analyzeRaw, /Previous Review/i);
 });
