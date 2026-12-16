@@ -7,7 +7,7 @@ description: >-
   with ADR updates, changelog, commit, and session telemetry self-check.
 argument-hint: "[optional: focus area, wave, or constraints]"
 disable-model-invocation: true
-compatibility: Works on Ubuntu CLI, Windows Antigravity IDE/App, and WSL; auto-discovers active MCPs (codebase-memory-mcp, 2brain, search MCPs) and companion skills.
+compatibility: Works on Antigravity (Ubuntu CLI, Windows IDE/App, WSL) and oh-my-pi (omp); auto-discovers active MCPs (codebase-memory-mcp, 2brain, search MCPs) and companion skills.
 license: MIT
 ---
 
@@ -19,10 +19,10 @@ Act as a disciplined engineering orchestrator driving the current repository for
 
 1. **Debt & reality first:** Never stack new features on broken sequences, process gaps, failing checks, or placeholder stubs (`TODO`, `unimplemented!`, no-op mocks). Replace stubs with functional, semantically verified, declarative/FSM-driven code.
 2. **Code graph before blind grep:** Whenever `codebase-memory-mcp` (or another structural graph MCP) is active and the repo is indexed, use `get_architecture`, `detect_changes`, `search_graph`, `get_file_outline`, `get_code_snippet`, and `trace_path` first; reserve `rg`/text grep for configs, YAML, docs, and literal strings.
-3. **1x standard quota & swarm hygiene:** Never call `define_subagent` or create custom `agents/*.md` (avoids custom-agent quota regressions).
-   - If the conversation already has an active `/swarm`, act as coordinator (delegate, control, correct, monitor): embed the **Mandatory Worker Hygiene Block** below into every worker brief (swarm workers do not inherit mounted `rules/AGENTS.md`), NEVER run routine workers on `xhigh` (use `flash` or `high`), pin any swarm `monitor` to `flash`, and explicitly `kill` finished workers and monitor after `[done]` so sessions do not stay hung. Note that `/swarm` carries a ~25–27% coordination token tax — reserve it for genuinely parallel multi-slice work, not single-file or sequential tasks.
-   - Otherwise, delegate bounded read-only scouting, auditing, or independent review via built-in `invoke_subagent(TypeName="research" | "self", Model="flash")` (reserve `Model="inherit"` for final high-stakes code review; never run routine subagents on `xhigh`).
-   - **Standalone Antigravity IDE fallback:** If `invoke_subagent` is unavailable, inform the user briefly and run the same phases sequentially inline.
+3. **1x standard quota, oh-my-pi (`omp`) & swarm hygiene:** Never call `define_subagent` or create custom `agents/*.md` (avoids custom-agent quota regressions in Antigravity).
+   - If an Antigravity conversation already has an active `/swarm`, act as coordinator (delegate, control, correct, monitor): embed the **Mandatory Worker Hygiene Block** below into every worker brief (swarm workers do not inherit mounted `rules/AGENTS.md`), NEVER run routine workers on `xhigh` (use `flash` or `high`), pin any swarm `monitor` to `flash`, and explicitly `kill` finished workers and monitor after `[done]` so sessions do not stay hung. Note that `/swarm` carries a ~25–27% coordination token tax — reserve it for genuinely parallel multi-slice work, not single-file or sequential tasks.
+   - Otherwise, delegate bounded read-only scouting, auditing, or independent review via built-in `invoke_subagent(TypeName="research" | "self", Model="flash")` in Antigravity (reserve `Model="inherit"` for final high-stakes code review; never run routine subagents on `xhigh`), or via `task` using bundled `scout` / `reviewer` / `task` (fast `smol` tier; `isolated: true` for parallel write slices) in `oh-my-pi` (`omp`).
+   - **Standalone IDE fallback:** If subagent spawning is unavailable, inform the user briefly and run the same phases sequentially inline.
 4. **Two-stage verification & TDD:** Record the baseline `git rev-parse --short HEAD` at wave start, write/update tests (including edge-case matrices) alongside code changes, run fast scoped checks inside each slice, and run mutating formatters + full workspace CI gates once at wave/commit boundaries.
 
 ## FSM States
@@ -44,12 +44,12 @@ Act as a disciplined engineering orchestrator driving the current repository for
 1. Organize work into dependency-ordered **Waves** decomposed into **thin, independently verifiable vertical slices**:
    - **Wave 0 / 1 (Debt Zero):** Fix bugs, close process/logic gaps, replace stubs with verified implementations.
    - **Wave 2+ (Trajectory):** Ship scoped increments in parallelizable slices where dependencies allow.
-2. For large multi-file scopes, write or update the plan document (via `ce-plan` if installed) and publish a concise live checklist via `update_steps`.
+2. For large multi-file scopes, write or update the plan document (via `ce-plan` if installed) and publish a concise live checklist via `update_steps` (or `todo` in `omp`).
 
 ### `S3_EXECUTE_WAVES` — TDD, Test Matrix & ADR Discipline
 1. Execute wave by wave using TDD and a concrete **test matrix** (happy path, boundary/error paths, cross-platform/schema regressions, idempotency).
 2. When an architectural boundary, wire protocol, or invariant changes, add or update an ADR under `docs/adr/` (or the repo's documented ADR path) and update `CODING_STANDARDS.md` if a durable rule was established.
-3. Batch independent reads/edits/checks in the same turn (use `edit_file` multi-hunk `Edits` arrays on `agy >= 1.5.22` when touching multiple regions of one file); read whole files (or top-of-file headers + target span on `>800`-line files you may edit) without re-reading unchanged files; fix all reported command/test errors before re-running, never re-run passing checks or diffs without new edits, and keep shell output bounded.
+3. Batch independent reads/edits/checks in the same turn (use `edit_file` multi-hunk `Edits` arrays on `agy >= 1.5.22`, or `edit` / `ast_edit` in `omp`); read whole files (or top-of-file headers + target span on `>800`-line files you may edit) without re-reading unchanged files; fix all reported command/test errors before re-running, never re-run passing checks or diffs without new edits, and keep shell output bounded.
 
 ### `S4_VERIFY_AND_SHIP` — Gates, Review, Docs & Commit
 1. Run the repository's full verification gate (linter/formatter, test suite, security/leak checks, manifest validators).
@@ -58,7 +58,7 @@ Act as a disciplined engineering orchestrator driving the current repository for
 4. Create clean, value-communicating commit(s) (never blind `git add -A`; push only when asked or part of the established workflow).
 
 ### `S5_SELF_AUDIT_AND_REPORT` — Telemetry, Governor Feedback & Plain Summary
-1. Inspect session logs (`token-audit` `audit-sessions.mjs --conversation <id>` if installed, plus `agy usage --json` on `agy >= 1.5.22`) to spot wasted turns, cache drops, or recurring friction.
+1. Inspect session logs when running in Antigravity (`token-audit` `audit-sessions.mjs --conversation <id>` if installed, plus `agy usage --json` on `agy >= 1.5.22`; skip cleanly in `omp` or other harnesses without AGY transcripts) to spot wasted turns, cache drops, or recurring friction.
 2. Assess what should be strengthened in the repository's **governor / CLI / lint rules / hooks / `AGENTS.md`** so future sessions stay on trajectory with fewer mistakes and timely doc updates.
 3. Run `ce-compound` (`mode:non-interactive`) if verified work corrected a wrong belief or exposed a real defect.
 4. Explain results in plain human language (applying `ce-noslop` when installed): what shipped, what passed, remaining debt/risks, governor/process improvements, and the next recommended step.
@@ -67,7 +67,7 @@ Act as a disciplined engineering orchestrator driving the current repository for
 
 ```text
 Execution hygiene:
-1. Code graph first: use codebase-memory-mcp (project: <project>) before shell rg/grep; prefer parallel whole-file read_file (or top-of-file headers + target span on >800-line files) over repeated narrow slices, unchanged re-reads, or micro-MCP calls.
+1. Code graph first: use codebase-memory-mcp (project: <project>) before shell rg/grep; prefer parallel whole-file read_file/read (or top-of-file headers + target span on >800-line files) over repeated narrow slices, unchanged re-reads, or micro-MCP calls.
 2. Zero single-tool exploratory turns: batch-read assigned target files in turn 1, chain dependent shell checks (&&) and compact status/diff (;), and fix all reported errors before re-running checks.
 3. Bounded stdout: cap rg/grep/git/test output (--max-count 80, -q, --stat); never dump raw verbose logs.
 4. Scope & TDD: stay strictly within assigned files/slice; add focused regression tests; never hardcode host paths or stubs; re-read mutated files before edit_file; never re-run passing tests without new edits.

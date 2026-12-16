@@ -1,17 +1,17 @@
 ---
 name: codebase-memory
 description: Use codebase-memory-mcp for structural code intelligence across any project. Use when exploring architecture, finding symbols, tracing callers/callees, running impact analysis, searching code with graph context, querying Cypher, managing ADR memory, or indexing repositories.
-compatibility: Requires the codebase-memory-mcp MCP server configured in Antigravity.
+compatibility: Requires the codebase-memory-mcp MCP server configured in the active harness (Antigravity, oh-my-pi, or MCP-compatible client).
 ---
 
 <objective>
-Use the `codebase-memory-mcp` MCP server as a project-agnostic code knowledge graph for structural discovery, symbol lookup, call tracing, impact analysis, architecture overview, Cypher queries, ADR memory, and runtime trace ingestion. In Antigravity, invoke tools via `call_mcp_tool(ServerName="codebase-memory-mcp", ToolName="...", Arguments={...})` (or direct MCP tool calls when eagerly loaded).
+Use the `codebase-memory-mcp` MCP server as a project-agnostic code knowledge graph for structural discovery, symbol lookup, call tracing, impact analysis, architecture overview, Cypher queries, ADR memory, and runtime trace ingestion. In Antigravity, invoke lazy-loaded tools via `call_mcp_tool(ServerName="codebase-memory-mcp", ToolName="...", Arguments={...})`; in `oh-my-pi` (`omp`) or eager MCP hosts, call the exposed MCP tools directly.
 </objective>
 
 <essential_principles>
 - Always discover the active project name instead of hardcoding one. Call `list_projects` first, or index the current repository with `index_repository` if missing.
 - Prefer graph tools for structural questions: symbol discovery, callers/callees, dependencies, impact, dead code, high fan-in/fan-out, architecture, and cross-service relationships.
-- Use built-in `read_file` when you need exact file content outside a graph snippet; do not use shell commands just to display files.
+- Use built-in `read_file` (or `read` in `omp`) when you need exact file content outside a graph snippet; do not use shell commands just to display files.
 - If project instructions require another impact tool (such as GitNexus) before edits, obey that requirement. `codebase-memory-mcp` supplements those checks and does not override project hard rules.
 - For source snippets: `search_graph` first, then `get_code_snippet` with the exact `qualified_name`. Short names can be ambiguous.
 - For broad results, check `has_more`, `total`, `offset`, and `limit`; do not assume the first page is complete.

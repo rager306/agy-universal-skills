@@ -8,7 +8,7 @@ description: >-
   plain language.
 argument-hint: "[optional: commit range, scope, or 'with-handoff']"
 disable-model-invocation: true
-compatibility: Works on Ubuntu CLI, Windows Antigravity IDE/App, and WSL; automatically integrates token-audit, agy-doctor, agy usage, codebase-memory-mcp, 2brain, agy-dream, and Compound Engineering skills when present.
+compatibility: Works on Antigravity (Ubuntu CLI, Windows IDE/App, WSL) and oh-my-pi (omp); automatically integrates token-audit, agy-doctor, agy usage, codebase-memory-mcp, 2brain, agy-dream, and Compound Engineering skills when present.
 license: MIT
 ---
 
@@ -16,10 +16,11 @@ license: MIT
 
 Perform a rigorous end-of-session or end-of-milestone review that inspects both **what was built** and **how the agent executed**, identifies durable improvements to keep future runs on trajectory, and summarizes outcomes in plain language.
 
-## Standalone IDE & 1x Quota Rule
+## Host Subagent & 1x Quota Rule
 
-- Use built-in `invoke_subagent(TypeName="research", Model="flash")` only if the diff or log volume warrants parallel read-only auditing; never call `define_subagent` or custom `agents/*.md` (4x quota trap).
-- In standalone Antigravity IDE where `invoke_subagent` is unavailable, execute all five phases directly inline.
+- In Antigravity, use built-in `invoke_subagent(TypeName="research", Model="flash")` only if the diff or log volume warrants parallel read-only auditing; never call `define_subagent` or custom `agents/*.md` (4x quota trap).
+- In `oh-my-pi` (`omp`), use `task` with bundled `scout` or `reviewer` on the fast (`smol`) tier when delegating read-only review.
+- In standalone IDE (or any host without subagent spawning), execute all five phases directly inline.
 
 ## Phase 1 — Implementation & Doc-Sync Audit
 
@@ -35,15 +36,15 @@ Perform a rigorous end-of-session or end-of-milestone review that inspects both 
 
 ## Phase 2 — Session Log & Token/Quota Telemetry Audit
 
-Run available local diagnostics (fail-open if an optional tool is not installed):
-1. **Session transcript audit (`workflow-hygiene`):** Run `audit-sessions.mjs --conversation <current-conversation-id>` (or `--sessions 5 --root-only` if session ID is not passed) to inspect:
+Run available local diagnostics (fail-open and skip AGY-only probes cleanly when running under `oh-my-pi` or another harness without Antigravity transcripts):
+1. **Session transcript audit (`workflow-hygiene`, Antigravity only):** Run `audit-sessions.mjs --conversation <current-conversation-id>` (or `--sessions 5 --root-only` if session ID is not passed) to inspect:
    - Cache hit rate and short (`<120s`) non-checkpoint cache drops + culprits.
    - Genuine unbatched single-tool turns (`target < 15%`), zero-tool yields, and `manage_task(status)` polling.
    - Oversized step outputs (`>10 KiB`) and `spill_rereads`.
    - `edit_file` mismatch rate, failed full-gate runs, and `rg/grep` vs `codebase-memory-mcp` ratio.
    - Subagent model mix (flag any unnecessary `xhigh` or custom 4x agent calls).
-2. **Quota snapshot (`agy >= 1.5.22`):** Run `agy usage --json` (read-only, zero conversation overhead) to check remaining 5h and weekly quota pools.
-3. **Environment check (optional):** If hook/MCP/rule drift occurred, run `/agy-doctor` (`node <plugin-root>/skills/agy-doctor/scripts/doctor.mjs`, which defaults to the current working directory across Linux, Windows, and WSL).
+2. **Quota snapshot (Antigravity `>= 1.5.22` only):** Run `agy usage --json` (read-only, zero conversation overhead) to check remaining 5h and weekly quota pools.
+3. **Environment check (optional):** If hook/MCP/rule drift occurred, run `/agy-doctor` in Antigravity (`node <plugin-root>/skills/agy-doctor/scripts/doctor.mjs`, defaulting to the current working directory) or `omp plugin doctor` in `oh-my-pi`.
 
 ## Phase 3 — Governor, CLI & Process Strengthening
 

@@ -57,7 +57,7 @@ For the problem P:
    tags when the problem is code-shaped. Always include at least one wild
    frame to keep range.
 
-2. Spawn 5 **parallel** isolated subagent calls (see Antigravity Adaptation below). One per frame. Each branch
+2. Spawn 5 **parallel** isolated subagent calls (see Host Adaptation below). One per frame. Each branch
    gets only:
    - the problem P
    - any context the user provided
@@ -193,7 +193,8 @@ These are how this skill goes wrong. Watch for them.
 About 5 to 10x a single-shot answer. Not for every keystroke. For decision
 points where the cost of the obvious answer is high.
 
-## Antigravity Adaptation (1x Quota & Standalone IDE)
+## Host Adaptation (Antigravity 1x Quota, oh-my-pi & Standalone IDE)
 
 - In Antigravity (`agy` CLI, Desktop App, and IDE extension), spawn parallel isolated branches via `invoke_subagent(TypeName="research", Model="flash", ...)` (or `TypeName="self"` for Phase 2 deepening). **Never** define or invoke custom plugin agents (`agents/*.md` or `define_subagent`), which incur a 4x Gemini quota multiplier on `agy >= 1.5.17`.
-- In standalone Antigravity IDE where `invoke_subagent` is unavailable, explicitly inform the user and fall back to inline single-context sequential framing (generating each frame's 6 ideas strictly before evaluating or scoring any of them).
+- In `oh-my-pi` (`omp`), spawn parallel isolated branches via the `task` tool using bundled `scout` / `task` agents on the fast (`smol`) tier and wait for all branches before Phase 2.
+- In standalone Antigravity IDE (or any host where subagent spawning is unavailable), explicitly inform the user and fall back to inline single-context sequential framing (generating each frame's 6 ideas strictly before evaluating or scoring any of them).

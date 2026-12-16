@@ -29,6 +29,21 @@ test("plugin.json is valid and ships zero custom agents or hooks", () => {
     "Universal skills bundle ships no nested hooks",
   );
   assert.equal(fs.existsSync(path.join(ROOT, "rules")), false, "Universal skills bundle ships no always_on rules");
+  assert.equal(
+    String(manifest.$schema || "").includes("agent-plugins.org"),
+    false,
+    "plugin.json must not declare agent-plugins.org $schema (breaks disable-model-invocation in OMP >= 17.3)",
+  );
+
+  const pkg = JSON.parse(stripBom(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")));
+  assert.equal(pkg.version, manifest.version, "package.json version must match plugin.json");
+  assert.deepEqual(pkg.omp?.skills, ["./skills"]);
+  assert.deepEqual(pkg.pi?.skills, ["./skills"]);
+
+  const marketplace = JSON.parse(stripBom(fs.readFileSync(path.join(ROOT, ".omp-plugin", "marketplace.json"), "utf8")));
+  assert.equal(marketplace.plugins?.[0]?.name, manifest.name);
+  assert.equal(marketplace.plugins?.[0]?.version, manifest.version);
+  assert.equal(marketplace.plugins?.[0]?.source, "./");
 
   const biome = JSON.parse(stripBom(fs.readFileSync(path.join(ROOT, "biome.json"), "utf8")));
   assert.ok(Array.isArray(biome.files?.includes));

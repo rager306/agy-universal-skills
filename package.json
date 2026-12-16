@@ -1,0 +1,20 @@
+{
+  "name": "agy-universal-skills",
+  "version": "1.6.0",
+  "description": "Curated stack-agnostic skills and zero-Turn-1 universal slash commands for Antigravity (agy) and oh-my-pi (omp).",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "homepage": "https://github.com/rager306/agy-universal-skills",
+  "repository": "https://github.com/rager306/agy-universal-skills",
+  "omp": {
+    "skills": [
+      "./skills"
+    ]
+  },
+  "pi": {
+    "skills": [
+      "./skills"
+    ]
+  }
+}

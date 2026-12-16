@@ -9,9 +9,9 @@ description: >-
 argument-hint: "[optional: focus, 'since <ref>', 'against <spec/system>', 'deep', 'no-save', or 'overwrite']"
 disable-model-invocation: true
 compatibility: >-
-  Works on Ubuntu CLI, Windows Antigravity IDE/App, and WSL; read-only on
-  source code and auto-discovers codebase-memory-mcp, 2brain, token-audit,
-  agy-doctor, agy-dream, and Compound Engineering skills.
+  Works on Antigravity (Ubuntu CLI, Windows IDE/App, WSL) and oh-my-pi (omp);
+  read-only on source code and auto-discovers codebase-memory-mcp, 2brain,
+  token-audit, agy-doctor, agy-dream, and Compound Engineering skills.
 license: MIT
 ---
 
@@ -22,10 +22,10 @@ Perform a rigorous, evidence-backed bird's-eye analysis of the current repositor
 ## Hard Operating Boundaries
 
 1. **Read-only on source code, cache-safe, narrow artifact writes only:** Do **not** edit workspace source files, tests, or configs, run mutating formatters, create git commits, or enter `plan_mode` (mode switches invalidate cached prompt prefixes). The **only** files `/repo-analyze` may write are the tracked review artifacts under `<explainers-dir>/` (`manifest.json`, `review-dd-mm-yyyy.md`, `review-dd-mm-yyyy.jsonl`). When `no-save` is passed, stay 100% write-free and output to chat only.
-2. **1x standard quota and standalone IDE fallback:** Never call `define_subagent` or create/use custom `agents/*.md` (4x quota trap).
+2. **1x standard quota, oh-my-pi (`omp`) & standalone IDE fallback:** Never call `define_subagent` or create/use custom `agents/*.md` (4x quota trap in Antigravity).
    - On small repositories or narrow focus scopes, run directly inline in 1–2 batched read-only turns.
-   - On medium/large repositories, dispatch **2–3 parallel read-only `invoke_subagent(TypeName="research", Model="flash")`** scouts using the **Worker Hygiene Block** below (never `xhigh`; never spawn `/swarm` for an audit).
-   - **Standalone Antigravity IDE fallback:** If `invoke_subagent` is unavailable, run the exact same scout slices sequentially inline.
+   - On medium/large repositories, dispatch **2–3 parallel read-only scouts** using the **Worker Hygiene Block** below: in Antigravity use `invoke_subagent(TypeName="research", Model="flash")` (never `xhigh`; never spawn `/swarm` for an audit); in `oh-my-pi` (`omp`) use `task` with bundled `scout` / `reviewer` on the fast (`smol`) tier.
+   - **Standalone IDE fallback:** If neither `invoke_subagent` nor `task` is available, run the exact same scout slices sequentially inline.
 3. **Code-graph first, zero blind-grep bloat:** When `codebase-memory-mcp` (or another structural graph MCP) is active and indexed, use `get_architecture`, `detect_changes`, `search_graph`, `get_file_outline`, and `trace_path` before shell `rg`/`grep`; read whole key files in parallel rather than repeated narrow slices; bound all shell stdout (`--stat`, `--max-count 80`, `-n 15`).
 4. **Evidence grounding floor (`ce-pov` / `ce-explain` discipline):** Never issue an unearned score or claim. Every matrix row, workflow claim, and metric must cite live repository evidence (`file:line`, symbol, passing test/CLI output, or commit). Clearly separate *verified behavior*, *documented rationale*, *inference*, and *`UNVERIFIED`* (anything not checked in this run). Never mark code "wired" if it is stubbed, dead code, or disconnected from live entrypoints.
 5. **Auto-discovered specs (100% stack-agnostic):** Never assume external protocols or domain checklists. Extract the repository's own goals, specifications, feature-parity targets, and adjacent-system boundaries from `STRATEGY.md`, `README.md`, `CONCEPTS.md`, `docs/plans/`, `docs/adr/`, `docs/solutions/`, `CHANGELOG.md`, optional `2brain` recall, and the user's arguments (`focus`, `against <spec/system>`, `since <ref>`).

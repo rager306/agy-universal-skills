@@ -1,6 +1,6 @@
 # Universal Skills (`agy-universal-skills`)
 
-Curated, stack-agnostic skills bundle for **Google Antigravity** (Ubuntu CLI `agy`, Windows IDE / App, and Windows + Ubuntu WSL).
+Curated, stack-agnostic skills bundle for **Google Antigravity** (Ubuntu CLI `agy`, Windows IDE / App, and Windows + Ubuntu WSL) and **oh-my-pi (`omp`)**.
 
 - **Zero `always_on` rules, zero hooks, zero custom `agents/*.md`** — stays strictly at **1× standard quota** on `agy >= 1.5.17` with minimal baseline prompt overhead.
 - **Cross-platform** — pure Markdown instructions and references with LF line endings and explicit `compatibility` prerequisites for optional CLIs/MCP servers.
@@ -42,7 +42,14 @@ agy plugin install https://github.com/rager306/agy-universal-skills
 agy plugin install https://github.com/rager306/agy-universal-skills
 ```
 
-Re-running `agy plugin install` atomically updates to the latest commit.
+### oh-my-pi (`omp`)
+
+```bash
+omp plugin marketplace add https://github.com/rager306/agy-universal-skills
+omp plugin install universal-skills@agy-universal-skills
+```
+
+Re-running `agy plugin install` (or `omp plugin upgrade`) atomically updates to the latest commit.
 
 ## Companion Plugin
 

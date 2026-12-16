@@ -6,7 +6,7 @@ description: >-
   or built-in search_web, verifying primary sources, and synthesizing a cited
   report. Use for broad surveys, multi-angle investigations, or comparisons;
   skip for simple factual lookups.
-compatibility: Works out of the box with built-in search_web; automatically leverages keenable, exa, jina, tavily, and 2brain MCP servers when enabled in Antigravity.
+compatibility: Works out of the box with built-in search_web / web_search; automatically leverages keenable, exa, jina, tavily, and 2brain MCP servers when enabled in Antigravity or oh-my-pi.
 license: Apache-2.0
 metadata:
   author: Google Gemini (adapted for multi-MCP Antigravity)
@@ -50,9 +50,9 @@ Avoid duplicating identical queries across all four MCP servers. Route each trac
 | **Academic papers, PDFs, passage extraction, reranking** | `jina`: `search_arxiv`, `search_ssrn`, `search_web` -> `read_url`; `extract_pdf`, `sort_by_relevance`, `deduplicate_strings` | Pass arrays of up to 5 queries/URLs in one call for concurrency (`tbs`: `qdr:d\|w\|m\|y`). Always pass `question` (and `topk`) to `read_url` so only answering passages enter context; leave `ocr: false` unless HTML/text extraction fails (~40x token cost). For `extract_pdf` images in `>150K` sessions, inspect images inside the subagent and return text-only findings. |
 | **News, protected pages, whole-site doc mapping/crawling** | `tavily`: `tavily_search` -> `tavily_extract`; `tavily_map` -> `tavily_crawl`; `tavily_research` | Use `topic: "news"` for current events and `search_depth: "advanced"` when `"basic"` misses; keep `include_raw_content: false` and read chosen URLs via `tavily_extract` (with `query`, `extract_depth: "advanced"` for protected sites or complex tables). Pair `tavily_map` with bounded `tavily_crawl` (`select_paths`, `max_depth`, `limit`) to survey one documentation site. Reserve `tavily_research` (`20 req/min`) for broad subtopics. *(Older Tavily servers may expose hyphenated names `tavily-search` / `tavily-extract`.)* |
 | **Local knowledge vault, prior notes & internal decisions** | `2brain` (facade): `tb_query` (`search`, `grep`, `context`, `neighborhood`, `content`, `overview`) — or full-tools equivalents `tb_search`, `tb_grep`, `tb_context`, `tb_content` | Use `search` for ranked multi-term/conceptual BM25 lookup and `grep` for exact literal identifiers or error codes (`SEM-09`); expand linked notes via `context` / `neighborhood` and read full notes via `content` before citing exact claims. Keep research tracks strictly read-only (`tb_query` only; never call `tb_mutate` inside subagents). |
-| **Zero-MCP fallback or local repo context** | Built-in `search_web` / `read_file` | Use whenever search MCP servers are unavailable or when correlating external research with local repository files. |
+| **Zero-MCP fallback or local repo context** | Built-in `search_web` / `web_search` and `read_file` / `read` | Use whenever search MCP servers are unavailable or when correlating external research with local repository files. |
 
-## Step 3 — Gather in Parallel (1x Quota & Standalone IDE Fallback)
+## Step 3 — Gather in Parallel (1x Quota, oh-my-pi & Standalone IDE Fallback)
 
 - **Antigravity CLI / Desktop App / IDE extension (`invoke_subagent` available):**
   - Spawn all research tracks **in parallel in a single turn** using built-in subagents only — **never** define custom `agents/*.md` or call `define_subagent` (custom agents incur a 4x Gemini quota multiplier on `agy >= 1.5.17`).
@@ -60,8 +60,10 @@ Avoid duplicating identical queries across all four MCP servers. Route each trac
     - Use `invoke_subagent(TypeName="self", Model="flash", ...)` for tracks that invoke MCP servers (`keenable`, `exa`, `jina`, `tavily`, `2brain`), because `self` inherits `call_mcp_tool` at 1x standard quota. Explicitly instruct every `self` worker to stay **strictly read-only** (no file edits, no workspace writes, no `tb_mutate`, no mutating shell commands).
     - Use `invoke_subagent(TypeName="research", Model="flash", ...)` for tracks using only built-in `search_web` or read-only local codebase inspection (or when no search MCP servers are configured).
   - Do not poll subagents in a loop; end the turn cleanly and react as completions arrive.
-- **Standalone Antigravity IDE fallback (`invoke_subagent` unavailable):**
-  - Inform the user briefly that parallel subagent spawning is unavailable in standalone IDE, then execute each track sequentially inline using the same tool routing matrix, search budgets, and primary-source rules before synthesizing.
+- **oh-my-pi (`omp`, `task` tool available):**
+  - Spawn parallel read-only tracks in one turn via `task` using bundled `scout` (fast `smol` tier) or `task` (read-only brief when MCP tools are required) and collect results before synthesizing.
+- **Standalone Antigravity IDE fallback (no subagent spawning available):**
+  - Inform the user briefly that parallel subagent spawning is unavailable, then execute each track sequentially inline using the same tool routing matrix, search budgets, and primary-source rules before synthesizing.
 
 ### Mandatory Subagent Brief Template
 

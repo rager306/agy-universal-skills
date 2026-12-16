@@ -1,0 +1,22 @@
+{
+  "name": "agy-universal-skills",
+  "owner": {
+    "name": "Aleksei Podolinnyi"
+  },
+  "metadata": {
+    "description": "Stack-agnostic engineering skills and zero-Turn-1 /repo-* workflows for Antigravity and oh-my-pi"
+  },
+  "plugins": [
+    {
+      "name": "universal-skills",
+      "description": "Clean code, DDIA systems, deep multi-MCP research, AST search, code-graph, ADHD ideation, and /repo-pulse, /repo-analyze, /repo-next, /repo-wrapup workflows",
+      "version": "1.6.0",
+      "author": {
+        "name": "Aleksei Podolinnyi"
+      },
+      "homepage": "https://github.com/rager306/agy-universal-skills",
+      "tags": ["skills", "clean-code", "ddia", "deep-research", "ast-grep", "codebase-memory", "workflow"],
+      "source": "./"
+    }
+  ]
+}
