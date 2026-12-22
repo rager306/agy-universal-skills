@@ -229,6 +229,7 @@ test("every skill folder has valid strict-YAML SKILL.md frontmatter, <=24KB, com
   assert.match(analyzeRaw, /Slice D/i);
   assert.match(analyzeRaw, /Slice E/i);
   assert.match(analyzeRaw, /Slice F/i);
+  assert.match(analyzeRaw, /Slice G/i);
   assert.match(analyzeRaw, /Default = Full Audit/i);
   assert.match(analyzeRaw, /`quick`\s*\/\s*`lite`/);
   assert.match(analyzeRaw, /\/ce-debug/);
@@ -239,6 +240,9 @@ test("every skill folder has valid strict-YAML SKILL.md frontmatter, <=24KB, com
   assert.match(analyzeRaw, /observed_in_logs/);
   assert.match(analyzeRaw, /bottleneck/);
   assert.match(analyzeRaw, /ddia_risk/);
+  assert.match(analyzeRaw, /hardcode_cap/);
+  assert.match(analyzeRaw, /reference_catalog/);
+  assert.match(analyzeRaw, /silent_truncation/);
   assert.match(analyzeRaw, /sota_option/);
   assert.match(analyzeRaw, /repowise/i);
   assert.equal(
@@ -250,6 +254,11 @@ test("every skill folder has valid strict-YAML SKILL.md frontmatter, <=24KB, com
     fs.existsSync(path.join(skillsDir, "repo-analyze", "references", "ddia-audit-checklist.md")),
     true,
     "repo-analyze must ship references/ddia-audit-checklist.md",
+  );
+  assert.equal(
+    fs.existsSync(path.join(skillsDir, "repo-analyze", "references", "hardcode-and-caps-audit.md")),
+    true,
+    "repo-analyze must ship references/hardcode-and-caps-audit.md",
   );
 
   // Verify /repo-next supports proactive auto mode and repowise routing
