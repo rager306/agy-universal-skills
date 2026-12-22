@@ -1,14 +1,14 @@
 ---
 name: repo-analyze
 description: >-
-  Deep longitudinal repository audit comparing against the previous review:
-  Intent vs. Reality, E2E wiring, optional runtime/FSM/live-log-DB-trace
-  forensics (/ce-debug), DDIA data-systems (ddia-systems), external SOTA
-  benchmarks, metrics delta (codebase-memory-mcp + repowise), 8-axis maturity
-  matrix (0-3), multi-role critique, and Gap-to-Wave roadmap via /ce-help,
-  persisted as tracked explainer artifacts (manifest.json +
-  review-dd-mm-yyyy.md + .jsonl).
-argument-hint: "[optional: focus, 'runtime'|'fsm'|'logs', 'ddia'|'data', 'sota'|'benchmark', 'since <ref>', 'against <spec/system>', 'deep', 'no-save', or 'overwrite']"
+  Full longitudinal repository audit by default (bare /repo-analyze runs all
+  slices: Intent vs. Reality, E2E wiring, contract/semantic depth, runtime/FSM/
+  live-log-DB-trace forensics (/ce-debug), 7-domain DDIA data-systems, and
+  external SOTA benchmarks via exa/keenable), with metrics delta
+  (codebase-memory-mcp + repowise), 8-axis maturity matrix (0-3), multi-role
+  critique, and Gap-to-Wave roadmap via /ce-help, persisted as tracked
+  explainer artifacts (manifest.json + review-dd-mm-yyyy.md + .jsonl).
+argument-hint: "[default: full audit (all slices); optional: 'quick'|'lite', focus, 'runtime'|'logs'|'ddia'|'sota', 'no-sota', 'since <ref>', 'against <spec>', 'no-save', 'overwrite']"
 disable-model-invocation: true
 compatibility: >-
   Works on Antigravity (Ubuntu CLI, Windows IDE/App, WSL) and oh-my-pi (omp);
@@ -74,7 +74,9 @@ Run all applicable read-only probes in parallel:
 3. **Git & Window Delta:** Run `git status --short && git log --oneline -n 15`; if `since <ref>` or `prev_sha` exists, guard with `git cat-file -e <ref>^{commit} 2>/dev/null && git diff --stat <ref>..HEAD`.
 4. **Code Graph & Repo Intelligence (`codebase-memory-mcp` + `repowise`):** Run `get_architecture` + `detect_changes`/`index_status`; when `repowise` is indexed, pull `get_overview` (or `report --format json --since-last` + `events --since 7d`).
 5. **Prior Decisions (`2brain`, if active):** One read-only `tb_query(action: "search")` scoped to repo name or focus (never `tb_mutate`).
-6. **Activate Slices & Mode:** Extract spec targets, enable optional slices from args (`runtime`/`fsm`/`logs`, `ddia`/`data`/`storage`/`db`/`consistency`, `sota`/`benchmark`, `deep`, `against`), and pick inline mode or 2–3 parallel `research(flash)` scouts.
+6. **Activate Slices & Execution Mode (Default = Full Audit):** Extract spec targets and resolve active slices:
+   - **No arguments (bare `/repo-analyze`) or `deep` / `full`:** Run **ALL slices (`A + B + C + D + F`, then `E` on proven gaps)** (`focus: "full"`). On medium/large repos dispatch **3 parallel `research(flash)` scouts** (`Scout 1: A+C`, `Scout 2: B+F`, `Scout 3: D`) followed by `Slice E` (`self(flash)`) on top proven gaps; on small repos or standalone IDE run inline.
+   - **Narrowing modifiers:** `quick` / `lite` runs core `A + B` only; `no-sota` / `no-ddia` / `no-runtime` omits that slice from a full run; explicit slice filter(s) (`runtime`/`fsm`/`logs`, `ddia`/`data`, `sota`/`benchmark`) or a subsystem `focus` runs `A + B` plus the requested slice(s)/scope.
 
 ### `S1_EVIDENCE_HARVEST` — Parallel Read-Only Slices
 
@@ -86,9 +88,9 @@ Run all applicable read-only probes in parallel:
   - Inspect test/lint/CI configs and live CI for `HEAD` (or run fast read-only checks to verify score `3`; never mutate files).
   - Gather before/after metrics (vs. previous `metric` records + `repowise doc-drift --check`, `get_risk`, `get_health`, `coverage status`, `evidence status`, and `token-audit` / `agy-doctor` telemetry). Keep `codescene` for commit/PR boundaries.
   - Audit the **5 Agent-Harness Readiness pillars**: (1) agent context layer (`AGENTS.md`, ADRs, anti-patterns), (2) fast-fail mechanical gates, (3) deterministic fast tests, (4) git/PR/secret discipline, (5) safety boundaries & 1x quota hygiene.
-- **Slice C *(optional — `deep` or `against <spec/system>`)* — Contract, Semantic & Cognitive Depth:**
-  - Deep-check protocol/schema compliance, state-machine invariants, domain semantics, graph/memory/reasoning fidelity, and boundary error handling against the named specification.
-- **Slice D *(optional — `runtime`, `fsm`, `pipeline`, `tracing`, `logs`, `observability`, `bottleneck`, or `deep`)* — Process/FSM Lifecycle, Live Log & DB Trace Forensics (`/ce-debug`), Sync/Async Contracts & Bottlenecks:**
+- **Slice C *(included by default in bare/full runs; also `deep` or `against <spec/system>`; skip on `quick`/`lite`)* — Contract, Semantic & Cognitive Depth:**
+  - Deep-check protocol/schema compliance, state-machine invariants, domain semantics, graph/memory/reasoning fidelity, and boundary error handling against discovered specs.
+- **Slice D *(included by default in bare/full runs; filterable via `runtime`/`fsm`/`pipeline`/`tracing`/`logs`/`observability`/`bottleneck`; skip on `quick`/`lite` or `no-runtime`)* — Process/FSM Lifecycle, Live Log & DB Trace Forensics (`/ce-debug`), Sync/Async Contracts & Bottlenecks:**
   - **Process & FSM inventory:** Enumerate processes, workers, jobs, actors, and state machines via `codebase-memory-mcp` (`search_graph`, `trace_path(mode="data_flow"|"cross_service")`, `query_graph`) + `repowise get_execution_flows`. Map `spawn -> transitions -> completion / cancel / timeout / error`; flag untracked spawns, missing terminals, or implicit state mutations.
   - **Sync vs. Async boundaries & contracts:** Audit bridges (queues, channels, blocking I/O or locks inside async executors, IPC/RPC/DB handoffs, backpressure, cancellation, idempotent retries) for races, missing contracts, or head-of-line blocking.
   - **Live Log, DB & Trace Forensics (`/ce-debug` discipline):** Never judge logging from static code alone. Sample bounded real runtime/worker/DB/test logs (`tail -n 120`, `jq`, `rg --max-count 80`) and `repowise evidence status` (OTel `traces.json`, error/DB plugins) alongside code call chains; try to reconstruct 1–3 concrete runs from logs alone and classify every break or information deficit by `root_cause`:
@@ -99,7 +101,7 @@ Run all applicable read-only probes in parallel:
     - `level_or_format_noise`: unstructured free text, swallowed errors (`catch {}`/`let _ = ...`), critical transitions hidden at `DEBUG`/`TRACE`, or noisy micro-logs without a canonical wide-event summary per unit of work.
     See [references/log-and-db-trace-forensics.md](references/log-and-db-trace-forensics.md) for the forensics rubric and target canonical wide-event schema.
   - **Pipeline bottleneck attribution:** Trace critical path end-to-end for serialization points, N+1 calls, lock contention, unbounded queues, redundant I/O, or missing batching (`repowise perf` + code evidence; mark unmeasured items `UNVERIFIED`).
-- **Slice F *(optional — `ddia`, `data`, `storage`, `db`, `consistency`, or `deep`)* — Data-Intensive Architecture (`ddia-systems` Lens):**
+- **Slice F *(included by default in bare/full runs; filterable via `ddia`/`data`/`storage`/`db`/`consistency`; skip on `quick`/`lite` or `no-ddia`)* — Data-Intensive Architecture (`ddia-systems` Lens):**
   - Audit the data layer across the **7 `ddia-systems` domains** (mark genuinely inapplicable distributed domains `N/A`; never fabricate distributed requirements on local single-process tools):
     1. **`data_model`:** Relational vs. document vs. graph fit, schema-on-write vs. schema-on-read, impedance mismatch, schema evolution.
     2. **`storage`:** B-tree vs. LSM vs. columnar vs. in-memory fit, read/write amplification, compaction/VACUUM, index selectivity, sequential/N+1 scans.
@@ -109,7 +111,7 @@ Run all applicable read-only probes in parallel:
     6. **`stream_derived`:** System of record vs. derived stores (caches, search indexes, materialized views), dual-write races vs. transactional outbox / CDC / event sourcing, idempotent consumers, checkpoint/offset commit order, replayability.
     7. **`fault_tolerance`:** Fault classification (transient vs. corruption vs. poison pill), tuned timeouts (>p99, <cascade), exponential backoff + jitter, circuit breakers, backpressure, safety vs. liveness, tested crash/failover recovery.
   - Pair with `Slice D` when both run: unlogged DDIA hazards (deadlock retries, outbox lag, breaker trips) are both `ddia_risk` and `trace_gap` (`db_blind_spot`). See [references/ddia-audit-checklist.md](references/ddia-audit-checklist.md) and [`ddia-systems`](../ddia-systems/SKILL.md).
-- **Slice E *(opt-in — `sota`, `benchmark`, or `research`)* — External Best-Practices & Ecosystem Benchmark:**
+- **Slice E *(included by default in bare/full runs when `S1` proves concrete gaps; filterable via `sota`/`benchmark`/`research`; skip on `quick`/`lite` or `no-sota`)* — External Best-Practices & Ecosystem Benchmark:**
   - Run **after** `S1` proves concrete gaps (architecture, FSM, live-log/DB tracing, bottlenecks, or DDIA risks). Auto-detect stack from manifests (`Cargo.toml`, `package.json`, `go.mod`, `pyproject.toml`, etc.).
   - Invoke `deep-research` (parallel read-only `self(flash)` scouts across `exa`, `keenable`, `jina`, `2brain`, or `search_web` fallback) scoped strictly to proven gaps: canonical wide-event / OTel / `sqlcommenter` / structured FSM logging patterns, DDIA data-architecture patterns, and standard crates/libraries for the detected stack.
   - Judge every candidate with `ce-pov` (`adopt` | `pilot` | `reject`, primary-source URL, rationale, integration cost) and fold winners into `S5`.

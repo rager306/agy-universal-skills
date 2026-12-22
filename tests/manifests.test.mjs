@@ -229,6 +229,8 @@ test("every skill folder has valid strict-YAML SKILL.md frontmatter, <=24KB, com
   assert.match(analyzeRaw, /Slice D/i);
   assert.match(analyzeRaw, /Slice E/i);
   assert.match(analyzeRaw, /Slice F/i);
+  assert.match(analyzeRaw, /Default = Full Audit/i);
+  assert.match(analyzeRaw, /`quick`\s*\/\s*`lite`/);
   assert.match(analyzeRaw, /\/ce-debug/);
   assert.match(analyzeRaw, /ddia-systems/);
   assert.match(analyzeRaw, /process_flow/);

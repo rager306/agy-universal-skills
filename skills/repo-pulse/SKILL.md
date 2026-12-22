@@ -29,7 +29,7 @@ Execute all applicable read-only probes in parallel:
 2. **Urgent Debt / Blockers:** Failing checks, stale docs, open bugs/stubs, or memory drift (max 3 bullets; write "None detected" if clean).
 3. **Relevant Context:** Top 1–2 pointers from `2brain`, `docs/adr/`, or `docs/solutions/` (omit if none).
 4. **Recommended Next Command:** Exactly one primary command (with one alternative only if user preference decides), e.g.:
-   - `/repo-analyze [runtime|logs] [ddia] [sota] [focus]` — deep read-only audit across Intent vs. Reality, 8-axis maturity matrix, optional FSM/live-log-DB-trace forensics (`/ce-debug`), DDIA data-layer risks (`ddia-systems`), external SOTA benchmark, and Gap-to-Wave roadmap.
+   - `/repo-analyze [quick|focus]` — full longitudinal read-only audit by default (Intent vs. Reality, 8-axis maturity matrix, FSM/live-log-DB-trace forensics `/ce-debug`, 7-domain DDIA data-layer risks, external SOTA benchmark, and Gap-to-Wave roadmap; pass `quick` for core A+B only).
    - `/repo-next [auto] <focus>` — close debt and execute the next wave of thin slices.
    - `/repo-wrapup` — audit completed work, session logs, and governor improvements.
    - `/ce-plan <scope>` / `/ce-debug <bug>` / `/deep-research <topic>` — when planning, diagnosis, or external research comes first.
