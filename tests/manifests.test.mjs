@@ -228,11 +228,27 @@ test("every skill folder has valid strict-YAML SKILL.md frontmatter, <=24KB, com
   assert.match(analyzeRaw, /Previous Review/i);
   assert.match(analyzeRaw, /Slice D/i);
   assert.match(analyzeRaw, /Slice E/i);
+  assert.match(analyzeRaw, /Slice F/i);
+  assert.match(analyzeRaw, /\/ce-debug/);
+  assert.match(analyzeRaw, /ddia-systems/);
   assert.match(analyzeRaw, /process_flow/);
   assert.match(analyzeRaw, /trace_gap/);
+  assert.match(analyzeRaw, /db_blind_spot/);
+  assert.match(analyzeRaw, /observed_in_logs/);
   assert.match(analyzeRaw, /bottleneck/);
+  assert.match(analyzeRaw, /ddia_risk/);
   assert.match(analyzeRaw, /sota_option/);
   assert.match(analyzeRaw, /repowise/i);
+  assert.equal(
+    fs.existsSync(path.join(skillsDir, "repo-analyze", "references", "log-and-db-trace-forensics.md")),
+    true,
+    "repo-analyze must ship references/log-and-db-trace-forensics.md",
+  );
+  assert.equal(
+    fs.existsSync(path.join(skillsDir, "repo-analyze", "references", "ddia-audit-checklist.md")),
+    true,
+    "repo-analyze must ship references/ddia-audit-checklist.md",
+  );
 
   // Verify /repo-next supports proactive auto mode and repowise routing
   const nextRaw = stripBom(fs.readFileSync(path.join(skillsDir, "repo-next", "SKILL.md"), "utf8"));

@@ -1,194 +1,172 @@
 ---
 name: repo-analyze
 description: >-
-  Deep repository analysis with longitudinal comparison against the previous
-  review: audits Intent vs. Reality, end-to-end wiring, optional runtime/FSM/
-  tracing/bottleneck and external SOTA benchmark lenses, measured metrics delta
-  (codebase-memory-mcp + repowise), an evidence-backed 8-axis maturity matrix
-  (0-3), multi-role bird's-eye critique, and a Gap-to-Wave roadmap routed via
-  /ce-help, persisted as tracked explainer artifacts (manifest.json +
+  Deep longitudinal repository audit comparing against the previous review:
+  Intent vs. Reality, E2E wiring, optional runtime/FSM/live-log-DB-trace
+  forensics (/ce-debug), DDIA data-systems (ddia-systems), external SOTA
+  benchmarks, metrics delta (codebase-memory-mcp + repowise), 8-axis maturity
+  matrix (0-3), multi-role critique, and Gap-to-Wave roadmap via /ce-help,
+  persisted as tracked explainer artifacts (manifest.json +
   review-dd-mm-yyyy.md + .jsonl).
-argument-hint: "[optional: focus, 'runtime'|'fsm', 'sota'|'benchmark', 'since <ref>', 'against <spec/system>', 'deep', 'no-save', or 'overwrite']"
+argument-hint: "[optional: focus, 'runtime'|'fsm'|'logs', 'ddia'|'data', 'sota'|'benchmark', 'since <ref>', 'against <spec/system>', 'deep', 'no-save', or 'overwrite']"
 disable-model-invocation: true
 compatibility: >-
   Works on Antigravity (Ubuntu CLI, Windows IDE/App, WSL) and oh-my-pi (omp);
   read-only on source code and auto-discovers codebase-memory-mcp, repowise,
   2brain, search MCPs (exa, keenable, jina), token-audit, agy-doctor,
-  agy-dream, and Compound Engineering skills.
+  agy-dream, ddia-systems, and Compound Engineering skills (/ce-debug, /ce-pov,
+  /ce-help).
 license: MIT
 ---
 
 # Repo Analyze (`/repo-analyze`) — Holistic Longitudinal Audit & Gap-to-Wave Roadmap
 
-Perform a rigorous, evidence-backed bird's-eye analysis of the current repository, compare it against the previous recorded review (when present), score maturity objectively across orthogonal planes and roles, uncover unfinished intentions, broken seams, duplications, or regressions, persist the review as a tracked explainer artifact (`manifest.json` + `review-dd-mm-yyyy.md` + `review-dd-mm-yyyy.jsonl`), and route the concrete Gap-to-Wave roadmap through `/ce-help`.
+Run an evidence-backed bird's-eye analysis of the repository, compare it against the previous review (when present), score maturity across orthogonal planes and roles, expose unfinished intentions, broken seams, data-layer risks, logging/tracing blind spots, duplications, or regressions, persist tracked artifacts (`manifest.json` + `review-dd-mm-yyyy.md` + `review-dd-mm-yyyy.jsonl`), and route the Gap-to-Wave roadmap through `/ce-help`.
 
 ## Hard Operating Boundaries
 
-1. **Read-only on source code, cache-safe, narrow artifact writes only:** Do **not** edit workspace source files, tests, or configs, run mutating formatters, create git commits, or enter `plan_mode` (mode switches invalidate cached prompt prefixes). The **only** files `/repo-analyze` may write are the tracked review artifacts under `<explainers-dir>/` (`manifest.json`, `review-dd-mm-yyyy.md`, `review-dd-mm-yyyy.jsonl`). When `no-save` is passed, stay 100% write-free and output to chat only.
-2. **1x standard quota, oh-my-pi (`omp`) & standalone IDE fallback:** Never call `define_subagent` or create/use custom `agents/*.md` (4x quota trap in Antigravity).
-   - On small repositories or narrow focus scopes, run directly inline in 1–2 batched read-only turns.
-   - On medium/large repositories, dispatch **2–3 parallel read-only scouts** using the **Worker Hygiene Block** below: in Antigravity use `invoke_subagent(TypeName="research", Model="flash")` (never `xhigh`; never spawn `/swarm` for an audit); in `oh-my-pi` (`omp`) use `task` with bundled `scout` / `reviewer` on the fast (`smol`) tier.
-   - **Standalone IDE fallback:** If neither `invoke_subagent` nor `task` is available, run the exact same scout slices sequentially inline.
-3. **Code-graph & repowise first, zero blind-grep bloat:** Route each signal to its primary engine:
-   - **`codebase-memory-mcp` (structural AST/call/dataflow graph):** use `get_architecture`, `detect_changes`, `search_graph`, `get_file_outline`, `trace_path` (`data_flow` / `cross_service`), and `query_graph` before shell `rg`/`grep`.
-   - **`repowise` (git history, risk, hygiene, workspace contracts & runtime evidence, if active/indexed):** use `get_overview`, `get_execution_flows`, `get_dead_code`, `get_risk`, `get_health` (for fast read-only audit triage instead of burning `codescene` calls), `repowise report --format json --since-last`, `repowise doc-drift --check`, `repowise workspace check/metrics/diagnostics`, and `repowise evidence status` — never run bare `repowise init --yes` inside an audit.
-   - Read whole key files in parallel rather than repeated narrow slices; bound all shell stdout (`--stat`, `--max-count 80`, `-n 15`).
-4. **Evidence grounding floor (`ce-pov` / `ce-explain` discipline):** Never issue an unearned score or claim. Every matrix row, workflow claim, and metric must cite live repository evidence (`file:line`, symbol, passing test/CLI output, or commit). Clearly separate *verified behavior*, *documented rationale*, *inference*, and *`UNVERIFIED`* (anything not checked in this run). Never mark code "wired" if it is stubbed, dead code, or disconnected from live entrypoints.
-5. **Auto-discovered specs (100% stack-agnostic):** Never assume external protocols or domain checklists. Extract the repository's own goals, specifications, feature-parity targets, and adjacent-system boundaries from `STRATEGY.md`, `README.md`, `CONCEPTS.md`, `docs/plans/`, `docs/adr/`, `docs/solutions/`, `CHANGELOG.md`, optional `2brain` recall, and the user's arguments (`focus`, `against <spec/system>`, `since <ref>`).
+1. **Read-only on source code, cache-safe, narrow artifact writes only:** Never edit source files, tests, or configs, run mutating formatters, commit, or enter `plan_mode` (busts cached prefixes). Only write tracked review artifacts under `<explainers-dir>/`. With `no-save`, write zero files and reply in chat only.
+2. **1x standard quota, oh-my-pi (`omp`) & standalone IDE fallback:** Never call `define_subagent` or create/use custom `agents/*.md` (4x quota trap).
+   - Small repos / narrow scopes: run inline in 1–2 batched read-only turns.
+   - Medium / large repos: dispatch **2–3 parallel read-only scouts** with the **Worker Hygiene Block** below: in Antigravity use `invoke_subagent(TypeName="research", Model="flash")` (never `xhigh`, never `/swarm`); in `omp` use `task` with bundled `scout` / `reviewer` (`smol` tier).
+   - **Standalone IDE fallback:** If neither `invoke_subagent` nor `task` is available, run the same scout slices sequentially inline.
+3. **Code-graph & repowise first, zero blind-grep bloat:**
+   - **`codebase-memory-mcp` (AST/call/dataflow graph):** use `get_architecture`, `detect_changes`, `search_graph`, `get_file_outline`, `trace_path` (`data_flow` / `cross_service`), and `query_graph` before shell `rg`/`grep`.
+   - **`repowise` (git risk, hygiene, workspace contracts & runtime evidence, if indexed):** use `get_overview`, `get_execution_flows`, `get_dead_code`, `get_risk`, `get_health` (fast read-only triage instead of burning `codescene` calls), `repowise report --format json --since-last`, `doc-drift --check`, `workspace check/metrics/diagnostics`, and `evidence status` — never run bare `repowise init --yes`.
+   - Read whole key files in parallel; bound shell stdout (`--stat`, `--max-count 80`, `-n 15`, `tail -n 120`).
+4. **Evidence grounding floor (`ce-pov` / `ce-explain` / `/ce-debug`):** Every score, workflow claim, log diagnosis, data-layer risk, and metric must cite live evidence (`file:line`, symbol, log excerpt, test/CLI output, or commit). Separate *verified behavior*, *documented rationale*, *inference*, and *`UNVERIFIED`*. Never mark stubbed or disconnected code "wired".
+5. **Auto-discovered specs (100% stack-agnostic):** Extract goals, parity targets, and adjacent-system boundaries from `STRATEGY.md`, `README.md`, `CONCEPTS.md`, `docs/plans/`, `docs/adr/`, `docs/solutions/`, `CHANGELOG.md`, optional `2brain` recall, and user arguments (`focus`, `against <spec/system>`, `since <ref>`).
 
 ## Tracked Artifact Location & Longitudinal Schema
 
 ### Artifact Root Resolution
-- Check `<repo-root>/.compound-engineering/config.yaml` for a live `docs_root:` key (never read `docs_root` from `config.local.yaml`; validate that it resolves inside `<repo-root>` and not under `.git/`).
-- Set `<explainers-dir>` to `<docs_root>/explainers` when `docs_root` is explicitly set; otherwise default to `.compound-engineering/artifacts/explainers` (relative to `<repo-root>`).
-- Before writing, check `git check-ignore -q <explainers-dir>`. If ignored by `.gitignore`, warn the user explicitly (for `.compound-engineering/`, un-ignore requires `.compound-engineering/*` + `!.compound-engineering/artifacts/` + `!.compound-engineering/artifacts/explainers/`, not bare `.compound-engineering/`; adjust for custom `docs_root`; never run `git add -f`).
+- Check `<repo-root>/.compound-engineering/config.yaml` for a live `docs_root:` key (never read from `config.local.yaml`; must resolve inside `<repo-root>` and outside `.git/`).
+- Set `<explainers-dir>` to `<docs_root>/explainers` when set; otherwise `.compound-engineering/artifacts/explainers`.
+- Run `git check-ignore -q <explainers-dir>` before writing; if ignored, warn explicitly (never `git add -f`).
 
 ### Three-File Longitudinal Contract (`<explainers-dir>/`)
 
-1. **`manifest.json` (`schema: "repo-analyze.manifest/v1"`):** O(1) longitudinal index read in `S0` so future runs locate the previous review in one read without scanning old Markdown files:
-   ```json
-   {
-     "schema": "repo-analyze.manifest/v1",
-     "latest_review_id": "review-09-12-2026",
-     "latest_date": "2026-12-09",
-     "latest_sha": "abc1234",
-     "latest_md": "review-09-12-2026.md",
-     "latest_jsonl": "review-09-12-2026.jsonl",
-     "reviews": [
-       {
-         "review_id": "review-09-12-2026",
-         "date": "2026-12-09",
-         "dd_mm_yyyy": "09-12-2026",
-         "head_sha": "abc1234",
-         "branch": "main",
-         "focus": "full",
-         "score_total": 19,
-         "score_max": 24,
-         "p0_open": 0,
-         "p1_open": 2,
-         "md_path": "review-09-12-2026.md",
-         "jsonl_path": "review-09-12-2026.jsonl",
-         "prev_review_id": null
-       }
-     ]
-   }
-   ```
-2. **`review-dd-mm-yyyy.jsonl` (`schema: "repo-analyze.record/v1"`):** Machine-readable typed JSONL snapshot (one JSON object per line, zero multi-line blobs) consumed by subsequent `/repo-analyze` runs, `jq`, CI, or knowledge pipelines. Record `kind` values:
+1. **`manifest.json` (`schema: "repo-analyze.manifest/v1"`):** O(1) index read in `S0`:
+   `{ schema, latest_review_id, latest_date, latest_sha, latest_md, latest_jsonl, reviews: [{ review_id, date, dd_mm_yyyy, head_sha, branch, focus, score_total, score_max, p0_open, p1_open, md_path, jsonl_path, prev_review_id }] }` (ISO `YYYY-MM-DD`, `review_id: "review-dd-mm-yyyy"`, `score_max: 24`).
+2. **`review-dd-mm-yyyy.jsonl` (`schema: "repo-analyze.record/v1"`):** One JSON object per line. Record `kind` values:
    - `meta`: `{ schema, review_id, kind: "meta", ts, head_sha, branch, prev_review_id, prev_sha, focus, score_total, score_max, spec_targets[], unverified_count }`
    - `axis`: `{ schema, review_id, kind: "axis", axis_id: 1..8, name, score, prev_score, delta, evidence[], gap }`
    - `workflow`: `{ schema, review_id, kind: "workflow", status: "unlocked"|"broken_seam"|"regression", name, entrypoint, evidence, gap }`
    - `metric`: `{ schema, review_id, kind: "metric", name, prev, current, delta, verified: true|false, source }`
    - `gap`: `{ schema, review_id, kind: "gap", gap_id, priority: "P0"|"P1"|"P2"|"cut", status: "new"|"recurring"|"closed"|"regressed", first_seen, title, evidence, next_cmd, repowise_id? }`
    - `role_note`: `{ schema, review_id, kind: "role_note", role: "architect"|"agent"|"operator", points[] }`
-   - Optional extended record kinds emitted when `Slice D` (`runtime`/`fsm`) or `Slice E` (`sota`/`benchmark`) runs:
+   - Extended record kinds for `Slice D` (`runtime`/`fsm`/`logs`), `Slice E` (`sota`/`benchmark`), and `Slice F` (`ddia`/`data`):
      - `process_flow`: `{ schema, review_id, kind: "process_flow", name, process_type, mode: "sync"|"async"|"hybrid", spawn, transitions[], terminals[], contracts_ok: true|false, evidence, gap }`
-     - `trace_gap`: `{ schema, review_id, kind: "trace_gap", boundary, missing_fields[], severity: "P0"|"P1"|"P2", evidence, remediation }`
+     - `trace_gap`: `{ schema, review_id, kind: "trace_gap", boundary, root_cause: "context_drop"|"missing_lifecycle_pair"|"db_blind_spot"|"missing_decision_context"|"level_or_format_noise", observed_in_logs: true|false, missing_fields[], severity: "P0"|"P1"|"P2", evidence, remediation }`
      - `bottleneck`: `{ schema, review_id, kind: "bottleneck", stage, mechanism, measured: true|false, metric, evidence, fix_hint }`
+     - `ddia_risk`: `{ schema, review_id, kind: "ddia_risk", domain: "data_model"|"storage"|"replication"|"partitioning"|"transactions"|"stream_derived"|"fault_tolerance", failure_mode, current_guarantee, severity: "P0"|"P1"|"P2", evidence, remediation }`
      - `sota_option`: `{ schema, review_id, kind: "sota_option", target_gap, option, verdict: "adopt"|"pilot"|"reject", source_url, rationale }`
-3. **`review-dd-mm-yyyy.md`:** Human-readable pure Markdown explainer (CE-compatible: YAML frontmatter carrying `schema: "repo-analyze.review/v1"`, `title`, `date`, `dd_mm_yyyy`, `review_id`, `input_shape: "recap"`, `subject`, `head_sha`, `branch`, `prev_review_id`, `score_total`, `score_max`, `focus`, `unverified: true|false`, `unverified_count`; repo-relative links only; no HTML tags; Mermaid diagrams optional).
-4. **Collision & `overwrite` rule:** Compute `dd-mm-yyyy` from local date. If `review-dd-mm-yyyy.md` or `.jsonl` already exists and `overwrite` was **not** passed, allocate the next unused suffix `review-dd-mm-yyyy-2`, `review-dd-mm-yyyy-3`, etc., so earlier same-day snapshots are never clobbered. When `overwrite` targets an existing entry (including `latest_review_id`), step back to that entry's `prev_review_id` as the comparison baseline (or `null` if it was the first review) so a review never compares against itself.
+3. **`review-dd-mm-yyyy.md`:** Pure Markdown explainer (YAML frontmatter: `schema: "repo-analyze.review/v1"`, `title`, `date`, `dd_mm_yyyy`, `review_id`, `input_shape: "recap"`, `subject`, `head_sha`, `branch`, `prev_review_id`, `score_total`, `score_max`, `focus`, `unverified: true|false`, `unverified_count`; repo-relative links; no HTML tags).
+4. **Collision & `overwrite` rule:** Compute `dd-mm-yyyy` from local date. Without `overwrite`, allocate `review-dd-mm-yyyy-2`, `-3`, etc. On `overwrite` of an existing entry (including `latest_review_id`), compare against its `prev_review_id` (or `null` if first).
 
 ## Execution Flow (`S0 -> S5`)
 
 ### `S0_SCOPE_AND_BASELINE` — Single Batched Grounding Turn
 
-Execute all applicable read-only probes in parallel:
-1. **Previous Review Baseline:** Check `<explainers-dir>/manifest.json`. If present, select the comparison baseline (`latest_jsonl`, or when `overwrite` replaces `latest_review_id`, the preceding entry referenced by its `prev_review_id`) and read that single `.jsonl` file (never bulk-read old `.md` files) to load prior axis scores, metrics, `prev_sha`, and open `gap_id`s.
-2. **Intent & Governance Docs:** Read `[Workspace Snapshot]` (if injected) plus `STRATEGY.md`, `README.md`, `AGENTS.md`, `CODING_STANDARDS.md`, `CONCEPTS.md`, `CHANGELOG.md`, and list `docs/plans/`, `docs/adr/`, `docs/solutions/` (skip missing files cleanly).
-3. **Git & Window Delta:** Run one chained read-only command: `git status --short && git log --oneline -n 15`; if `since <ref>` or `prev_sha` is present, guard with `git cat-file -e <ref>^{commit} 2>/dev/null && git diff --stat <ref>..HEAD` so a rebased/GC'd SHA degrades gracefully instead of failing the probe.
-4. **Code Graph & Repo Intelligence (`codebase-memory-mcp` + `repowise`, if active):** Run `get_architecture` and `detect_changes` (or `index_status`) on `codebase-memory-mcp`; when `repowise` is indexed, also pull `get_overview` (or `repowise report --format json --since-last` + `repowise events --since 7d`) in one read-only probe.
-5. **Prior Decisions (`2brain`, if active):** Run one read-only `tb_query(action: "search")` scoped to the repository name or user focus to surface prior design intent, constraints, or rejected paths (never call `tb_mutate`).
-6. **Extract Spec Targets & Choose Execution Mode:** List the concrete goals/specs/boundaries discovered from the repo and user arguments, then choose inline execution (small repo/narrow scope) or 2–3 parallel `research(flash)` scouts (medium/large repo).
+Run all applicable read-only probes in parallel:
+1. **Previous Review Baseline:** Read `<explainers-dir>/manifest.json` (if present) and only the single comparison `.jsonl` file (never bulk-read old `.md` files) to load prior scores, metrics, `prev_sha`, and open `gap_id`s.
+2. **Intent & Governance Docs:** Read `[Workspace Snapshot]` plus `STRATEGY.md`, `README.md`, `AGENTS.md`, `CODING_STANDARDS.md`, `CONCEPTS.md`, `CHANGELOG.md`, and list `docs/plans/`, `docs/adr/`, `docs/solutions/`.
+3. **Git & Window Delta:** Run `git status --short && git log --oneline -n 15`; if `since <ref>` or `prev_sha` exists, guard with `git cat-file -e <ref>^{commit} 2>/dev/null && git diff --stat <ref>..HEAD`.
+4. **Code Graph & Repo Intelligence (`codebase-memory-mcp` + `repowise`):** Run `get_architecture` + `detect_changes`/`index_status`; when `repowise` is indexed, pull `get_overview` (or `report --format json --since-last` + `events --since 7d`).
+5. **Prior Decisions (`2brain`, if active):** One read-only `tb_query(action: "search")` scoped to repo name or focus (never `tb_mutate`).
+6. **Activate Slices & Mode:** Extract spec targets, enable optional slices from args (`runtime`/`fsm`/`logs`, `ddia`/`data`/`storage`/`db`/`consistency`, `sota`/`benchmark`, `deep`, `against`), and pick inline mode or 2–3 parallel `research(flash)` scouts.
 
 ### `S1_EVIDENCE_HARVEST` — Parallel Read-Only Slices
 
-Cover these orthogonal slices (either via parallel `research(flash)` scouts or batched inline reads):
-
 - **Slice A — Architecture, End-to-End Wiring & Spec Parity:**
-  - Trace real entrypoints (CLI commands, HTTP/RPC/MCP handlers, hooks, jobs) through their call chains (`trace_path` / `search_graph`, paired with `repowise` `get_execution_flows`, `get_dead_code`, and `workspace check` / `workspace metrics` / `workspace diagnostics` when available) to verify what is genuinely wired end-to-end.
-  - Identify unglued seams, placeholder stubs (`TODO`/`FIXME`/`unimplemented!`), orphaned modules, architecture cycles, cross-repo contract gaps, ADR drift, and functional duplication with adjacent systems.
-  - Check planned deliverables from `docs/plans/` / `STRATEGY.md` / `against <spec/system>` and verify whether each prior `gap_id` from `latest_jsonl` (and open `repowise report` `fl_*` items) is now `closed`, `recurring`, or `regressed`.
+  - Trace real entrypoints (CLI, HTTP/RPC/MCP, hooks, jobs) via `trace_path` / `search_graph` + `repowise` (`get_execution_flows`, `get_dead_code`, `workspace check/metrics/diagnostics`) to prove E2E wiring.
+  - Flag unglued seams, stubs (`TODO`/`FIXME`/`unimplemented!`), orphaned modules, cycles, cross-repo contract gaps, ADR drift, and overlap with adjacent systems.
+  - Check planned deliverables (`docs/plans/`, `STRATEGY.md`, `against <spec/system>`) and classify prior `gap_id`s + `repowise` `fl_*` items (`closed`, `recurring`, `regressed`).
 - **Slice B — Metrics Delta, Reliability & Agent-Harness Readiness:**
-  - Inspect recent test/lint/CI state (read existing configs/workflows, inspect live CI results for `HEAD` if available, or run the repo's fast read-only test/lint checks when verifying whether an axis earns score `3`; never mutate files).
-  - Gather concrete before/after metrics (compared against previous review's `metric` records when present, plus `repowise doc-drift --check`, `get_risk`, `get_health`, `coverage status`, `evidence status`, and `token-audit` / `agy-doctor` telemetry when relevant). Reserve `codescene` for commit/PR boundary gates rather than read-only audits.
-  - Spot silent degradations, regressions, or unchecked failure paths.
-  - Audit the **5 Agent-Harness Readiness pillars**: (1) agent context layer (`AGENTS.md`, ADRs, explicit anti-patterns), (2) fast-fail mechanical gates (single-command lint/typecheck/validate), (3) deterministic fast tests & contracts, (4) git/PR/secret discipline, (5) safety boundaries & 1x quota hygiene.
-- **Slice C *(optional — run when `deep` or `against <spec/system>` is passed)* — Contract, Semantic & Cognitive Depth:**
+  - Inspect test/lint/CI configs and live CI for `HEAD` (or run fast read-only checks to verify score `3`; never mutate files).
+  - Gather before/after metrics (vs. previous `metric` records + `repowise doc-drift --check`, `get_risk`, `get_health`, `coverage status`, `evidence status`, and `token-audit` / `agy-doctor` telemetry). Keep `codescene` for commit/PR boundaries.
+  - Audit the **5 Agent-Harness Readiness pillars**: (1) agent context layer (`AGENTS.md`, ADRs, anti-patterns), (2) fast-fail mechanical gates, (3) deterministic fast tests, (4) git/PR/secret discipline, (5) safety boundaries & 1x quota hygiene.
+- **Slice C *(optional — `deep` or `against <spec/system>`)* — Contract, Semantic & Cognitive Depth:**
   - Deep-check protocol/schema compliance, state-machine invariants, domain semantics, graph/memory/reasoning fidelity, and boundary error handling against the named specification.
-- **Slice D *(optional — run when `runtime`, `fsm`, `pipeline`, `tracing`, `bottleneck`, or `deep` is passed)* — Process/FSM Lifecycle, Sync/Async Contracts, Tracing Gaps & Pipeline Bottlenecks:**
-  - **Process & FSM inventory:** Enumerate every process, worker, job, actor, task type, and state machine using `codebase-memory-mcp` (`search_graph`, `trace_path(mode="data_flow"|"cross_service")`, `query_graph`) plus `repowise` `get_execution_flows`. Map each from `spawn -> state transitions -> completion / cancel / timeout / error`, flagging untracked spawns, missing terminal states, or implicit state mutations.
-  - **Sync vs. Async boundaries & contracts:** Map every sync/async bridge (queues, channels, blocking I/O or locks inside async executors, IPC/RPC/DB handoffs, backpressure, cancellation propagation, idempotent retries) and identify missing contracts, races, or head-of-line blocking.
-  - **Observability, tracing & logging continuity:** Verify whether every process/FSM emits correlated structured lifecycle telemetry (`run_id` / `trace_id` / `span_id` / `state_from -> state_to` / `duration_ms` / `outcome`) so an operator can reconstruct any individual process or FSM run end-to-end from logs alone. Explicitly list **logging/tracing breaks** where correlation context drops across async spawns, thread pools, retries, or error paths. When `repowise` is present, inspect `repowise evidence status` (ingested OpenTelemetry `traces.json`, error/DB N+1 plugins) and flag un-ingested telemetry (`repowise evidence setup` / `repowise evidence add traces.json`).
-  - **Pipeline bottleneck attribution:** Trace the critical path end-to-end and identify concrete serialization points, N+1 calls, lock contention, unbounded queues, redundant I/O, or missing batching/caching (`repowise perf` / ingested profiles + code evidence; cite `file:line`, and mark unmeasured bottlenecks `UNVERIFIED`).
-- **Slice E *(opt-in — run when `sota`, `benchmark`, or `research` is passed)* — External Best-Practices & Ecosystem Benchmark:**
-  - Run **after** `S1` proves concrete architectural, FSM, tracing, or bottleneck gaps. Auto-detect the repository's language/stack from manifests (`Cargo.toml`, `package.json`, `go.mod`, `pyproject.toml`, etc.) so `/repo-analyze` stays 100% stack-agnostic.
-  - Invoke the `deep-research` workflow (parallel read-only `self(flash)` scouts routed across available `exa`, `keenable`, `jina`, and `2brain` MCPs, or built-in `search_web` fallback) scoped strictly to the proven gaps: proven architectural patterns, methods, and mature standard crates/libraries for the detected stack.
-  - Judge every candidate option with `ce-pov` discipline (`adopt` | `pilot` | `reject` with primary-source URL, rationale, and integration cost) and fold winners into the `S5` Gap-to-Wave roadmap.
+- **Slice D *(optional — `runtime`, `fsm`, `pipeline`, `tracing`, `logs`, `observability`, `bottleneck`, or `deep`)* — Process/FSM Lifecycle, Live Log & DB Trace Forensics (`/ce-debug`), Sync/Async Contracts & Bottlenecks:**
+  - **Process & FSM inventory:** Enumerate processes, workers, jobs, actors, and state machines via `codebase-memory-mcp` (`search_graph`, `trace_path(mode="data_flow"|"cross_service")`, `query_graph`) + `repowise get_execution_flows`. Map `spawn -> transitions -> completion / cancel / timeout / error`; flag untracked spawns, missing terminals, or implicit state mutations.
+  - **Sync vs. Async boundaries & contracts:** Audit bridges (queues, channels, blocking I/O or locks inside async executors, IPC/RPC/DB handoffs, backpressure, cancellation, idempotent retries) for races, missing contracts, or head-of-line blocking.
+  - **Live Log, DB & Trace Forensics (`/ce-debug` discipline):** Never judge logging from static code alone. Sample bounded real runtime/worker/DB/test logs (`tail -n 120`, `jq`, `rg --max-count 80`) and `repowise evidence status` (OTel `traces.json`, error/DB plugins) alongside code call chains; try to reconstruct 1–3 concrete runs from logs alone and classify every break or information deficit by `root_cause`:
+    - `context_drop`: `run_id`/`trace_id`/`span_id`/`parent_span_id`/`job_id`/`tx_id` dropped across spawns, pools, queues, retries, or RPC/DB hops;
+    - `missing_lifecycle_pair`: start logged without terminal `completed|failed|cancelled|timed_out` event (or vice versa);
+    - `db_blind_spot`: opaque DB calls lacking pool wait, `BEGIN -> COMMIT/ROLLBACK` span, duration, rows affected, lock/deadlock/serialization retries (`40001`/`40P01`), or `sqlcommenter`/DB trace tags;
+    - `missing_decision_context`: generic `"failed"`/`"done"` logs missing `state_from -> state_to`, trigger/guard, cardinality, retry `attempt`/`backoff_ms`, queue wait, or `error_class` (`retryable|fatal`);
+    - `level_or_format_noise`: unstructured free text, swallowed errors (`catch {}`/`let _ = ...`), critical transitions hidden at `DEBUG`/`TRACE`, or noisy micro-logs without a canonical wide-event summary per unit of work.
+    See [references/log-and-db-trace-forensics.md](references/log-and-db-trace-forensics.md) for the forensics rubric and target canonical wide-event schema.
+  - **Pipeline bottleneck attribution:** Trace critical path end-to-end for serialization points, N+1 calls, lock contention, unbounded queues, redundant I/O, or missing batching (`repowise perf` + code evidence; mark unmeasured items `UNVERIFIED`).
+- **Slice F *(optional — `ddia`, `data`, `storage`, `db`, `consistency`, or `deep`)* — Data-Intensive Architecture (`ddia-systems` Lens):**
+  - Audit the data layer across the **7 `ddia-systems` domains** (mark genuinely inapplicable distributed domains `N/A`; never fabricate distributed requirements on local single-process tools):
+    1. **`data_model`:** Relational vs. document vs. graph fit, schema-on-write vs. schema-on-read, impedance mismatch, schema evolution.
+    2. **`storage`:** B-tree vs. LSM vs. columnar vs. in-memory fit, read/write amplification, compaction/VACUUM, index selectivity, sequential/N+1 scans.
+    3. **`replication`:** Leader/replica durability (sync vs. async), replication lag anomalies (read-your-writes, monotonic reads, causality), conflict resolution/CRDTs (`N/A` if single-node).
+    4. **`partitioning`:** Key-range vs. hash partitioning, hot-key/celebrity skew, local vs. global secondary indexes, rebalancing (`N/A` if unsharded).
+    5. **`transactions`:** Actual vs. assumed isolation level (Read Committed / Snapshot Isolation / SSI / 2PL), write skew, lost updates, phantom reads, explicit locking (`SELECT FOR UPDATE` / optimistic checks), long locks across network I/O, sagas vs. fragile 2PC.
+    6. **`stream_derived`:** System of record vs. derived stores (caches, search indexes, materialized views), dual-write races vs. transactional outbox / CDC / event sourcing, idempotent consumers, checkpoint/offset commit order, replayability.
+    7. **`fault_tolerance`:** Fault classification (transient vs. corruption vs. poison pill), tuned timeouts (>p99, <cascade), exponential backoff + jitter, circuit breakers, backpressure, safety vs. liveness, tested crash/failover recovery.
+  - Pair with `Slice D` when both run: unlogged DDIA hazards (deadlock retries, outbox lag, breaker trips) are both `ddia_risk` and `trace_gap` (`db_blind_spot`). See [references/ddia-audit-checklist.md](references/ddia-audit-checklist.md) and [`ddia-systems`](../ddia-systems/SKILL.md).
+- **Slice E *(opt-in — `sota`, `benchmark`, or `research`)* — External Best-Practices & Ecosystem Benchmark:**
+  - Run **after** `S1` proves concrete gaps (architecture, FSM, live-log/DB tracing, bottlenecks, or DDIA risks). Auto-detect stack from manifests (`Cargo.toml`, `package.json`, `go.mod`, `pyproject.toml`, etc.).
+  - Invoke `deep-research` (parallel read-only `self(flash)` scouts across `exa`, `keenable`, `jina`, `2brain`, or `search_web` fallback) scoped strictly to proven gaps: canonical wide-event / OTel / `sqlcommenter` / structured FSM logging patterns, DDIA data-architecture patterns, and standard crates/libraries for the detected stack.
+  - Judge every candidate with `ce-pov` (`adopt` | `pilot` | `reject`, primary-source URL, rationale, integration cost) and fold winners into `S5`.
 
 ### `S2_MATURITY_MATRIX` — Evidence-Anchored 8-Axis Scorecard (`0–3`)
 
-Score each dimension on a strict `0–3` scale (use `N/A` only when genuinely inapplicable, e.g. axis 4 on a pure config repo):
-- **`0` (Absent):** Not implemented or missing.
-- **`1` (Stub / Partial):** Exists in isolation, partially implemented, or unverified.
-- **`2` (Wired E2E):** Connected across real entrypoints and usable end-to-end, with remaining edge-case, test, or polish gaps.
-- **`3` (Verified & Hardened):** Wired end-to-end **and** backed by passing automated verification/CI evidence in this run (never award `3` from static reading alone).
+Score `0–3` (`N/A` only when inapplicable): **`0`** Absent · **`1`** Stub/Partial · **`2`** Wired E2E (edge-case/test gaps remain) · **`3`** Verified & Hardened (wired E2E + passing automated verification/CI evidence in this run; never award `3` from static reading alone).
 
 | # | Axis | What It Evaluates |
 | --- | --- | --- |
 | 1 | **Functional Completeness & Spec Parity** | Delivery against stated plans, protocols, and feature-parity targets |
-| 2 | **End-to-End Wiring & Cascade** | Whether modules chain cleanly into real workflows without manual glue or broken contracts |
-| 3 | **Architectural Integrity & Boundaries** | Single source of truth, clean seams vs. ADRs and adjacent systems, zero duplication |
+| 2 | **End-to-End Wiring & Cascade** | Clean chaining across real workflows without manual glue or broken contracts |
+| 3 | **Architectural Integrity & Boundaries** | Single source of truth, ADR seams, data-layer invariants (`ddia-systems`), zero duplication |
 | 4 | **Semantic & Cognitive Depth** | Domain model accuracy, state/graph/memory/reasoning richness (or `N/A`) |
-| 5 | **Agent Friendliness & Harness Readiness** | `AGENTS.md`, fast-fail single-command checks, deterministic tests, compact CLI output, 1x quota |
-| 6 | **Verification, Reliability & Regression Safety** | Test matrix coverage, edge cases, CI health, absence of silent degradations |
-| 7 | **Observability & Metrics Delta** | Measured before/after improvements vs. unmeasured blind spots |
+| 5 | **Agent Friendliness & Harness Readiness** | `AGENTS.md`, fast-fail checks, deterministic tests, compact CLI output, 1x quota |
+| 6 | **Verification, Reliability & Regression Safety** | Test matrix coverage, isolation/fault-tolerance safety, CI health, no silent degradations |
+| 7 | **Observability & Metrics Delta** | Correlated process/DB/trace transparency, canonical log quality, measured metrics delta |
 | 8 | **Operational, Security & Doc Hygiene** | Sync across `README`/`CHANGELOG`/`ADR`, onboarding clarity, secret/safety gates |
 
-Every row in the output table **must** include: `Axis | Score (0–3) | Prev / Delta | Evidence (file/symbol/test/metric) | Concrete Gap / Risk` (show `—` in `Prev / Delta` when this is the baseline review).
+Output columns: `Axis | Score (0–3) | Prev / Delta | Evidence (file/symbol/test/metric) | Concrete Gap / Risk` (`—` on baseline review).
 
 ### `S3_WORKFLOWS_AND_MULTI_ROLE` — Bird's-Eye Synthesis & Previous-Review Delta
 
-1. **Delta vs. Previous Review *(when `latest_jsonl` existed)*:**
-   - Score movement (`prev_total -> score_total`, noting every improved or regressed axis).
-   - Gap lifecycle: **Closed** (`gap_id`s resolved since `prev_sha`), **Recurring / Stalled** (still open across `>= 2` reviews), **Regressed**, and **New**.
-   - Metrics delta (`prev -> current` with verification status).
-2. **Intent -> Wiring -> Reality Summary:**
-   - **Unlocked E2E workflows (3–5):** Concrete sequences/tasks solvable end-to-end today, citing exact entrypoints or commands.
-   - **Broken seams, regressions & duplication (2–4):** Sequences that almost work or break at a specific boundary, regressions introduced during recent waves, and overlaps with adjacent systems to cut.
-   - **Measured metrics:** Concrete before/after numbers; mark any unmeasured target explicitly as `UNVERIFIED`.
-3. **Three Orthogonal Roles (strictly 2–4 crisp bullets each):**
-   - **Architect / Systems Engineer:** Top structural fragility, invariant/contract risk, and highest-value simplification.
-   - **AI Agent / Harness Consumer:** Where autonomous coding agents lose tokens, hit friction, or misread conventions today.
-   - **End User / Operator:** Most visible "last-mile" UX, default-behavior, or diagnostic gap.
+1. **Delta vs. Previous Review *(when `latest_jsonl` existed)*:** Score movement (`prev_total -> score_total`), gap lifecycle (**Closed**, **Recurring** across `>= 2` reviews, **Regressed**, **New**), and metrics delta (`prev -> current`).
+2. **Intent -> Wiring -> Reality:** **Unlocked E2E workflows (3–5)** with exact entrypoints; **Broken seams, regressions & duplication (2–4)**; **Measured metrics** (unmeasured targets marked `UNVERIFIED`).
+3. **Three Orthogonal Roles (2–4 crisp bullets each):**
+   - **Architect / Systems Engineer:** Top structural, data-layer (DDIA), or contract fragility and highest-value simplification.
+   - **AI Agent / Harness Consumer:** Where autonomous agents lose tokens, hit friction, or misread conventions.
+   - **End User / Operator:** Most visible UX, log/trace transparency, default-behavior, or diagnostic gap.
 
 ### `S4_PERSIST_ARTIFACTS` — Save Tracked Review & Update Manifest
 
-Skip this phase when `no-save` is passed.
+Skip when `no-save` is passed.
 1. Ensure `<explainers-dir>/` exists and check `git check-ignore -q <explainers-dir>` (warn if ignored; never force-add).
 2. Write `<explainers-dir>/<review-id>.md` (pure Markdown, YAML frontmatter, repo-relative links).
-3. Write `<explainers-dir>/<review-id>.jsonl` (valid single-line JSON per record: `meta`, 8× `axis`, `workflow`s, `metric`s, `gap`s with stable kebab-case `gap_id`s, 3× `role_note`).
-4. Update `<explainers-dir>/manifest.json` cleanly (preserving all previous entries in `reviews[]`, appending the new entry or updating in place on `overwrite`, and updating `latest_*` pointers).
+3. Write `<explainers-dir>/<review-id>.jsonl` (single-line JSON records: `meta`, 8× `axis`, `workflow`s, `metric`s, `gap`s with stable kebab-case `gap_id`s, 3× `role_note`, plus optional `process_flow`, `trace_gap`, `bottleneck`, `ddia_risk`, `sota_option`).
+4. Update `<explainers-dir>/manifest.json` cleanly (preserve `reviews[]`, append or replace on `overwrite`, update `latest_*`).
 
 ### `S5_GAP_TO_WAVE_ROADMAP` — Chat Delivery (`ce-noslop`) & `/ce-help` Handoff
 
-Deliver a crisp executive summary in chat (applying `ce-noslop`: decision first, exact facts/numbers, clickable links to the saved `review-dd-mm-yyyy.md`, `review-dd-mm-yyyy.jsonl`, and `manifest.json` — omitting file links when `no-save` is active — zero filler):
-1. **Executive Verdict (2–3 sentences):** Overall maturity score (with delta vs. previous review if available), biggest real outcome achieved, and single highest-leverage bottleneck.
-2. **8-Axis Maturity Matrix** (compact table from `S2`) + **Previous-Review Delta** (if prior review existed).
-3. **Runtime / FSM / Tracing / Bottleneck & SOTA Tables *(include when `Slice D` or `Slice E` ran)*:** Compact tables covering process/FSM lifecycle gaps, logging/trace breaks, critical-path bottlenecks (`measured` vs `UNVERIFIED`), and `adopt`/`pilot`/`reject` external SOTA/library options with primary-source citations.
-4. **Prioritized Gap-Closure Backlog ("Finish What Was Intended"):**
-   - **`P0` (Fix Now):** Broken E2E seams, regressions, contract/security defects, critical tracing blind spots.
-   - **`P1` (Complete Core Intent):** Unfinished planned features, pipeline bottlenecks, or parity gaps from repo specs.
-   - **`P2` (Strategic Next Leap):** Semantic/cognitive depth, harness upgrades, SOTA library adoptions, missing observability.
-   - **`Cut / Defer`:** Explicit scope discipline — what to prune, retire, or keep outside this repository's boundaries.
-5. **Recommended Next Waves (`/ce-help` Routing):** 1–3 ordered thin waves mapped to exact commands (e.g. `/ce-debug <bug>`, `/ce-pov <boundary-question>`, `/ce-plan <wave>`, `/ce-brainstorm <feature>`, `/ce-ideate <area>`, or `/repo-next auto <wave>`). Stop without editing source files and let the user choose which wave to execute.
+Deliver a crisp executive summary in chat (`ce-noslop`: decision first, exact numbers, clickable artifact links unless `no-save`, zero filler):
+1. **Executive Verdict (2–3 sentences):** Maturity score (with delta), biggest real outcome, and highest-leverage bottleneck.
+2. **8-Axis Maturity Matrix** (`S2`) + **Previous-Review Delta** (if prior review existed).
+3. **Extended Lens Tables *(only for slices that ran)*:**
+   - `Slice D`: Process/FSM gaps, Live-Log & DB `trace_gap`s (`root_cause`, `observed_in_logs`), bottlenecks (`measured` vs `UNVERIFIED`).
+   - `Slice F`: DDIA `ddia_risk` table (`domain`, `failure_mode`, `current_guarantee`, `severity`, `evidence`, `remediation`; inapplicable domains as `N/A`).
+   - `Slice E`: External SOTA/logging/DDIA options (`adopt`/`pilot`/`reject`) with primary-source citations.
+4. **Prioritized Gap-Closure Backlog:** `P0` (broken seams, regressions, isolation/data hazards, critical log/trace blind spots), `P1` (planned intent, bottlenecks, canonical logging upgrades), `P2` (strategic next leap), `Cut / Defer`.
+5. **Recommended Next Waves (`/ce-help` Routing):** 1–3 ordered thin waves mapped to exact commands (`/ce-debug <log-or-bug>`, `/ce-pov <ddia-or-boundary>`, `/ce-plan <wave>`, `/ce-brainstorm <feature>`, `/repo-next auto <wave>`). Stop without editing source files and let the user choose.
 
 ## Mandatory Worker Hygiene Block (Paste into `research` Scout Briefs)
 
 ```text
 Execution hygiene:
 1. Code graph first (if active/indexed): use codebase-memory-mcp (project: <project>) before shell rg/grep; omit if no code graph is active. Read whole key files in parallel rather than repeated narrow slices.
-2. Zero single-tool exploratory turns: batch-read target files in turn 1 and chain read-only shell probes with bounded stdout (--stat, --max-count 80, head -n 80).
+2. Zero single-tool exploratory turns: batch-read target files in turn 1 and chain read-only shell probes with bounded stdout (--stat, --max-count 80, head -n 80, tail -n 120).
 3. Strictly read-only: never edit files, run mutating formatters, or commit.
-4. Evidence only: cite exact file:line, symbol, or command output for every finding; mark anything unchecked as UNVERIFIED.
+4. Evidence only: cite exact file:line, symbol, log line, or command output for every finding; mark anything unchecked as UNVERIFIED.
 5. Compact return: respond with bulleted Findings, Verified Evidence, Gaps/Regressions (noting status of prior gap_ids if provided), and Unverified Items only.
 ```

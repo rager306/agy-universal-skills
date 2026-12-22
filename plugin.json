@@ -2,11 +2,11 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "universal-skills",
   "displayName": "Universal Skills",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "Curated stack-agnostic skills for Antigravity (agy) and oh-my-pi (omp): clean code, distributed systems design, deep multi-MCP research, structural AST search, code-graph exploration, divergent ideation, skill discovery, and zero-Turn-1 universal slash commands (/repo-pulse, /repo-analyze, /repo-next, /repo-wrapup) (zero custom agents, 1x standard quota).",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
-    "Run /repo-pulse for quick orientation or /repo-analyze runtime sota for a deep FSM, tracing, bottleneck, and SOTA audit",
+    "Run /repo-pulse for quick orientation or /repo-analyze runtime logs ddia sota for a deep FSM, live-log/DB trace, DDIA data-layer, and SOTA audit",
     "Run /repo-next auto to close debt first and execute the next wave in thin TDD slices",
     "Run /repo-wrapup to audit implementation, session telemetry, and governor improvements"
   ],
