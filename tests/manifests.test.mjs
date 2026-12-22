@@ -215,11 +215,17 @@ test("every skill folder has valid strict-YAML SKILL.md frontmatter, <=24KB, com
     `Total Turn-1 active skill description footprint (${totalDescriptionChars} chars) exceeds 3,000-char budget`,
   );
 
-  // Verify /repo-analyze contract: manual-only, longitudinal manifest + review-dd-mm-yyyy.jsonl, 8-axis matrix, runtime/sota modes, repowise routing, /ce-help routing
+  // Verify /repo-analyze contract: manual-only, longitudinal manifest + review-dd-mm-yyyy.jsonl, 10-axis matrix + V0-V4 ladder, 4-plane graph, runtime/ddia/hardcode/sota modes, repowise routing, /ce-help routing
   const analyzeRaw = stripBom(fs.readFileSync(path.join(skillsDir, "repo-analyze", "SKILL.md"), "utf8"));
   assert.match(analyzeRaw, /^disable-model-invocation:\s*true\b/m);
   assert.match(analyzeRaw, /read-only/i);
-  assert.match(analyzeRaw, /8-Axis/i);
+  assert.match(analyzeRaw, /10-Axis/i);
+  assert.match(analyzeRaw, /score_max:\s*30/);
+  assert.match(analyzeRaw, /verification_tier/);
+  assert.match(analyzeRaw, /coverage_blind_spots/);
+  assert.match(analyzeRaw, /proven_graph/);
+  assert.match(analyzeRaw, /boundary_contract/);
+  assert.match(analyzeRaw, /fitness_check/);
   assert.match(analyzeRaw, /\/ce-help/);
   assert.match(analyzeRaw, /UNVERIFIED/);
   assert.match(analyzeRaw, /\.compound-engineering\/artifacts\/explainers/);
@@ -245,6 +251,11 @@ test("every skill folder has valid strict-YAML SKILL.md frontmatter, <=24KB, com
   assert.match(analyzeRaw, /silent_truncation/);
   assert.match(analyzeRaw, /sota_option/);
   assert.match(analyzeRaw, /repowise/i);
+  assert.equal(
+    fs.existsSync(path.join(skillsDir, "repo-analyze", "references", "concurrency-fsm-graph-audit.md")),
+    true,
+    "repo-analyze must ship references/concurrency-fsm-graph-audit.md",
+  );
   assert.equal(
     fs.existsSync(path.join(skillsDir, "repo-analyze", "references", "log-and-db-trace-forensics.md")),
     true,
