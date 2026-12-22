@@ -5,9 +5,9 @@ description: >-
   debt, gaps, and stubs first; aligns architecture and reuse via code-graph
   and Compound Engineering; executes long-horizon wave plans in thin TDD slices
   with ADR updates, changelog, commit, and session telemetry self-check.
-argument-hint: "[optional: focus area, wave, or constraints]"
+argument-hint: "[optional: 'auto', focus area, wave, or constraints]"
 disable-model-invocation: true
-compatibility: Works on Antigravity (Ubuntu CLI, Windows IDE/App, WSL) and oh-my-pi (omp); auto-discovers active MCPs (codebase-memory-mcp, 2brain, search MCPs) and companion skills.
+compatibility: Works on Antigravity (Ubuntu CLI, Windows IDE/App, WSL) and oh-my-pi (omp); auto-discovers active MCPs (codebase-memory-mcp, repowise, 2brain, search MCPs) and companion skills.
 license: MIT
 ---
 
@@ -23,7 +23,8 @@ Act as a disciplined engineering orchestrator driving the current repository for
    - If an Antigravity conversation already has an active `/swarm`, act as coordinator (delegate, control, correct, monitor): embed the **Mandatory Worker Hygiene Block** below into every worker brief (swarm workers do not inherit mounted `rules/AGENTS.md`), NEVER run routine workers on `xhigh` (use `flash` or `high`), pin any swarm `monitor` to `flash`, and explicitly `kill` finished workers and monitor after `[done]` so sessions do not stay hung. Note that `/swarm` carries a ~25–27% coordination token tax — reserve it for genuinely parallel multi-slice work, not single-file or sequential tasks.
    - Otherwise, delegate bounded read-only scouting, auditing, or independent review via built-in `invoke_subagent(TypeName="research" | "self", Model="flash")` in Antigravity (reserve `Model="inherit"` for final high-stakes code review; never run routine subagents on `xhigh`), or via `task` using bundled `scout` / `reviewer` / `task` (fast `smol` tier; `isolated: true` for parallel write slices) in `oh-my-pi` (`omp`).
    - **Standalone IDE fallback:** If subagent spawning is unavailable, inform the user briefly and run the same phases sequentially inline.
-4. **Two-stage verification & TDD:** Record the baseline `git rev-parse --short HEAD` at wave start, write/update tests (including edge-case matrices) alongside code changes, run fast scoped checks inside each slice, and run mutating formatters + full workspace CI gates once at wave/commit boundaries.
+4. **Two-stage verification & TDD:** Record the baseline `git rev-parse --short HEAD` at wave start, write/update tests (including edge-case matrices) alongside code changes, run fast scoped checks inside each slice, and run mutating formatters + full workspace CI gates + commit-boundary Code Health checks once at wave/commit boundaries.
+5. **Proactive `auto` mode (`auto` flag or proactive directive):** When the user passes `auto` (or instructs proactive end-to-end execution), resolve reversible design and implementation choices directly from repository evidence (`AGENTS.md`, ADRs, tests, `codebase-memory-mcp`, `repowise`, `2brain`) without stalling on unnecessary clarifying questions. Pause only for destructive, irreversible, security-sensitive, or genuinely ambiguous product decisions.
 
 ## FSM States
 
@@ -31,13 +32,14 @@ Act as a disciplined engineering orchestrator driving the current repository for
 1. Read `[Workspace Snapshot]` (if injected) plus `AGENTS.md`, `CODING_STANDARDS.md`, `REVIEW.md`, active plans (`docs/plans/`), ADRs (`docs/adr/`), `CHANGELOG.md`, and the project's task runner / governor CLI (`Justfile`, `Makefile`, `package.json`, `Cargo.toml`, or local CLI).
 2. Auto-discover active capabilities:
    - **Code graph (`codebase-memory-mcp`):** Check `list_projects` / `detect_changes` / `get_architecture`.
+   - **Repo intelligence (`repowise`, if indexed):** Check `get_overview` / `repowise next --format json` / `repowise report --format json` for ranked debt, hotspots, dead code, and doc-drift. Use `repowise get_health` for mid-wave refactoring triage so `codescene` stays strictly at commit/PR boundaries; never run bare `repowise init --yes` (if initializing, exclude `.repowise/` via `.git/info/exclude` and pass `--no-prose --no-editor-setup --no-distill-hook`).
    - **Knowledge vault (`2brain`):** Run a fast read-only recall (`tb_query` `search`/`context` in facade mode, or `tb_search` in full mode) for prior repo decisions and constraints.
    - **Compound Engineering (`/ce-help`):** Place current repository state on the CE compounding loop (`ce-brainstorm` -> `ce-plan` -> `ce-work` -> `ce-simplify-code` -> `ce-code-review` -> `ce-compound`) and reuse CE skills without duplicating steps they already run.
    - **External research (`keenable`, `exa`, `jina`, `tavily`):** Only invoke `/deep-research` when an architectural or API decision genuinely requires primary external evidence.
 
 ### `S1_DEBT_AND_GAP_AUDIT` — Close Debt Before Expanding Scope
-1. Audit open issues/TODOs, failing checks, broken workflows/state transitions, logic gaps, stubs, and hardcoded rules that should be declarative.
-2. Evaluate architectural alignment and code-reuse opportunities using the code graph (avoid duplicating existing helpers, parsers, or policies).
+1. Audit open issues/TODOs, failing checks, broken workflows/state transitions, logic gaps, stubs, and hardcoded rules that should be declarative (plus `repowise get_dead_code`, `doc-drift --check`, and open `repowise report` `fl_*` items when indexed).
+2. Evaluate architectural alignment and code-reuse opportunities using the code graph and `repowise` (`get_context`, `get_risk`, `get_why` before refactoring widely imported or high-churn files).
 3. Decide explicitly whether the long-horizon trajectory needs course correction before coding.
 
 ### `S2_PLAN_WAVES` — Long-Horizon Trajectory & Thin Slices
@@ -52,10 +54,10 @@ Act as a disciplined engineering orchestrator driving the current repository for
 3. Batch independent reads/edits/checks in the same turn (use `edit_file` multi-hunk `Edits` arrays on `agy >= 1.5.22`, or `edit` / `ast_edit` in `omp`); read whole files (or top-of-file headers + target span on `>800`-line files you may edit) without re-reading unchanged files; fix all reported command/test errors before re-running, never re-run passing checks or diffs without new edits, and keep shell output bounded.
 
 ### `S4_VERIFY_AND_SHIP` — Gates, Review, Docs & Commit
-1. Run the repository's full verification gate (linter/formatter, test suite, security/leak checks, manifest validators).
+1. Run the repository's full verification gate (linter/formatter, test suite, security/leak checks, manifest validators). When `repowise` is indexed, also check `get_change_risk`, `workspace impacted-tests`, and `doc-drift --check` (and record closed `fl_*` items via `repowise mark <id> done`); run `codescene` safeguards once at the commit/PR boundary on substantive source edits.
 2. Run simplification (`ce-simplify-code`) and an independent diff review (`ce-code-review` or read-only `research` reviewer) on non-trivial diffs; fix P1/P2 findings and re-verify.
 3. Update `CHANGELOG.md`, `README.md`, and any affected project docs so documentation stays synchronized with code.
-4. Create clean, value-communicating commit(s) (never blind `git add -A`; push only when asked or part of the established workflow).
+4. Create clean, value-communicating commit(s) (never blind `git add -A`; push only when asked or part of the established workflow) and refresh local indexes (`repowise update` / `codebase-memory-mcp` `index_repository`) when indexed.
 
 ### `S5_SELF_AUDIT_AND_REPORT` — Telemetry, Governor Feedback & Plain Summary
 1. Inspect session logs when running in Antigravity (`token-audit` `audit-sessions.mjs --conversation <id>` if installed, plus `agy usage --json` on `agy >= 1.5.22`; skip cleanly in `omp` or other harnesses without AGY transcripts) to spot wasted turns, cache drops, or recurring friction.

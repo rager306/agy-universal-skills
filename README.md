@@ -19,14 +19,14 @@ Curated, stack-agnostic skills bundle for **Google Antigravity** (Ubuntu CLI `ag
 
 ## Universal Slash Commands (`0` Turn-1 Tokens, `disable-model-invocation: true`)
 
-These skills register native `/<name>` slash commands across CLI, Desktop App, and IDE with **zero Turn-1 prompt footprint** and auto-discover active MCPs (`codebase-memory-mcp`, `2brain`, search MCPs), Compound Engineering (`/ce-help`), and companion plugins:
+These skills register native `/<name>` slash commands across CLI, Desktop App, and IDE with **zero Turn-1 prompt footprint** and auto-discover active MCPs (`codebase-memory-mcp`, `repowise`, `2brain`, search MCPs), Compound Engineering (`/ce-help`), and companion plugins:
 
 | Slash Command | Purpose |
 | --- | --- |
-| `/repo-pulse` | Fast `<30s` read-only orientation (git state, code graph, vault recall, active plans/ADRs) recommending the single best next command. |
-| `/repo-analyze` | Deep longitudinal bird's-eye audit: compares against the previous review (`manifest.json` + `review-dd-mm-yyyy.jsonl`), audits Intent -> Wiring -> Reality, scores an evidence-backed 8-axis maturity matrix (`0–3`) including Agent-Harness Readiness, synthesizes 3 role perspectives, saves tracked explainer artifacts under `.compound-engineering/artifacts/explainers/`, and outputs a prioritized Gap-to-Wave roadmap routed via `/ce-help` (`no-save` for write-free chat mode; 1× built-in `research(flash)` scouts with standalone IDE fallback). |
-| `/repo-next` | Proactive meta-prompt-FSM orchestrator: closes debt, gaps, and stubs first -> aligns architecture & reuse -> executes long-horizon waves in thin TDD slices with ADR/CHANGELOG/commit updates and session self-audit (coordinates `/swarm` or 1× built-in subagents, with standalone IDE fallback). |
-| `/repo-wrapup` | End-of-session / milestone review: audits diff vs. plan/tests/ADRs/docs, inspects `token-audit` & `agy usage`, proposes concrete improvements to the repo's governor/CLI/rules, runs `ce-compound`/`ce-retro`, and explains outcomes in plain language (`ce-noslop`). |
+| `/repo-pulse` | Fast `<30s` read-only orientation (git state, code graph, `repowise` next/events/doc-drift, vault recall, active plans/ADRs) recommending the single best next command. |
+| `/repo-analyze` | Deep longitudinal bird's-eye audit: compares against the previous review (`manifest.json` + `review-dd-mm-yyyy.jsonl`), fuses `codebase-memory-mcp` + `repowise`, scores an evidence-backed 8-axis maturity matrix (`0–3`), supports optional `runtime`/`fsm` (process/FSM lifecycle, sync/async contracts, tracing/logging gaps, bottlenecks) and `sota`/`benchmark` (`deep-research` + `ce-pov`) slices, saves tracked explainer artifacts under `.compound-engineering/artifacts/explainers/`, and outputs a prioritized Gap-to-Wave roadmap routed via `/ce-help`. |
+| `/repo-next` | Proactive meta-prompt-FSM orchestrator (`auto` mode supported): closes debt, gaps, and stubs first (`codebase-memory-mcp` + `repowise`) -> aligns architecture & reuse -> executes long-horizon waves in thin TDD slices with ADR/CHANGELOG/commit updates and session self-audit (coordinates `/swarm` or 1× built-in subagents, with standalone IDE fallback). |
+| `/repo-wrapup` | End-of-session / milestone review: audits diff vs. plan/tests/ADRs/docs (including `repowise doc-drift --check` and `get_change_risk`), inspects `token-audit` & `agy usage`, proposes concrete improvements to the repo's governor/CLI/rules, runs `ce-compound`/`ce-retro`, and explains outcomes in plain language (`ce-noslop`). |
 
 ## Install & Update
 

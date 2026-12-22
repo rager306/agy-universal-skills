@@ -6,7 +6,7 @@ description: >-
   context to recommend the single highest-leverage next command.
 argument-hint: "[optional: subsystem or question]"
 disable-model-invocation: true
-compatibility: Works on Antigravity (Ubuntu CLI, Windows IDE/App, WSL) and oh-my-pi (omp); read-only and auto-discovers codebase-memory-mcp, 2brain, agy-dream, and Compound Engineering skills.
+compatibility: Works on Antigravity (Ubuntu CLI, Windows IDE/App, WSL) and oh-my-pi (omp); read-only and auto-discovers codebase-memory-mcp, repowise, 2brain, agy-dream, and Compound Engineering skills.
 license: MIT
 ---
 
@@ -18,7 +18,7 @@ Produce a crisp, evidence-backed orientation snapshot of the current repository 
 
 Execute all applicable read-only probes in parallel:
 1. **Workspace & Git:** Check `[Workspace Snapshot]` (or run one chained `git status --short && git log --oneline -n 8` + list `docs/plans/`, `docs/adr/`, open issues if `gh` is configured).
-2. **Code Graph (`codebase-memory-mcp`, if active):** Run `detect_changes` or `index_status` to check changed symbols and graph freshness.
+2. **Code Graph & Repo Intelligence (`codebase-memory-mcp` + `repowise`, if active):** Run `detect_changes` or `index_status` on `codebase-memory-mcp`; when `repowise` is indexed, also pull `repowise next --format json` (top 5 ranked items), `repowise events --since 7d`, and `repowise doc-drift --check` (skip cleanly if unindexed; never run bare `repowise init --yes`).
 3. **Knowledge Vault (`2brain`, if active):** Run one read-only `tb_query(action: "search")` scoped to the repo name or user's focus area to surface prior decisions.
 4. **Memory & Quota (Antigravity only, if installed):** Check `agy-dream` `status` digest and `agy usage --json` (`agy >= 1.5.22`) only if relevant; skip cleanly in `omp` or other harnesses.
 5. **CE Loop Placement (`/ce-help` logic):** Determine where the repository sits on the compounding loop (`ce-ideate` -> `ce-brainstorm` -> `ce-plan` -> `ce-work` -> `ce-code-review` -> `ce-compound`) without starting any workflow.
@@ -29,7 +29,7 @@ Execute all applicable read-only probes in parallel:
 2. **Urgent Debt / Blockers:** Failing checks, stale docs, open bugs/stubs, or memory drift (max 3 bullets; write "None detected" if clean).
 3. **Relevant Context:** Top 1–2 pointers from `2brain`, `docs/adr/`, or `docs/solutions/` (omit if none).
 4. **Recommended Next Command:** Exactly one primary command (with one alternative only if user preference decides), e.g.:
-   - `/repo-analyze [focus]` — deep read-only audit across Intent vs. Reality, 8-axis maturity matrix, and Gap-to-Wave roadmap.
-   - `/repo-next <focus>` — close debt and execute the next wave of thin slices.
+   - `/repo-analyze [runtime] [sota] [focus]` — deep read-only audit across Intent vs. Reality, 8-axis maturity matrix, optional FSM/tracing/bottleneck + external SOTA benchmark, and Gap-to-Wave roadmap.
+   - `/repo-next [auto] <focus>` — close debt and execute the next wave of thin slices.
    - `/repo-wrapup` — audit completed work, session logs, and governor improvements.
    - `/ce-plan <scope>` / `/ce-debug <bug>` / `/deep-research <topic>` — when planning, diagnosis, or external research comes first.

@@ -8,7 +8,7 @@ description: >-
   plain language.
 argument-hint: "[optional: commit range, scope, or 'with-handoff']"
 disable-model-invocation: true
-compatibility: Works on Antigravity (Ubuntu CLI, Windows IDE/App, WSL) and oh-my-pi (omp); automatically integrates token-audit, agy-doctor, agy usage, codebase-memory-mcp, 2brain, agy-dream, and Compound Engineering skills when present.
+compatibility: Works on Antigravity (Ubuntu CLI, Windows IDE/App, WSL) and oh-my-pi (omp); automatically integrates token-audit, agy-doctor, agy usage, codebase-memory-mcp, repowise, 2brain, agy-dream, and Compound Engineering skills when present.
 license: MIT
 ---
 
@@ -24,7 +24,7 @@ Perform a rigorous end-of-session or end-of-milestone review that inspects both 
 
 ## Phase 1 — Implementation & Doc-Sync Audit
 
-1. Inspect `git status --short`, recent session commits (`git log --oneline -n 10`), and `git diff --stat` (plus `codebase-memory-mcp` `detect_changes` when indexed).
+1. Inspect `git status --short`, recent session commits (`git log --oneline -n 10`), and `git diff --stat` (plus `codebase-memory-mcp` `detect_changes` and, when `repowise` is indexed, `repowise doc-drift --check`, `get_change_risk`, and `repowise check` if `.repowise/policies.yaml` exists; run `repowise update` after new commits).
 2. Audit six concrete gates in fixed order and record a compact scorecard (`Ready for PR: YES | NO`):
    - **Build / Typecheck:** Clean compile / typecheck (`PASS | FAIL | N/A`).
    - **Lint / Format:** Linter and read-only format check (`PASS | FAIL`).

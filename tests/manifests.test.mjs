@@ -215,7 +215,7 @@ test("every skill folder has valid strict-YAML SKILL.md frontmatter, <=24KB, com
     `Total Turn-1 active skill description footprint (${totalDescriptionChars} chars) exceeds 3,000-char budget`,
   );
 
-  // Verify /repo-analyze contract: manual-only, longitudinal manifest + review-dd-mm-yyyy.jsonl, 8-axis matrix, /ce-help routing
+  // Verify /repo-analyze contract: manual-only, longitudinal manifest + review-dd-mm-yyyy.jsonl, 8-axis matrix, runtime/sota modes, repowise routing, /ce-help routing
   const analyzeRaw = stripBom(fs.readFileSync(path.join(skillsDir, "repo-analyze", "SKILL.md"), "utf8"));
   assert.match(analyzeRaw, /^disable-model-invocation:\s*true\b/m);
   assert.match(analyzeRaw, /read-only/i);
@@ -226,4 +226,17 @@ test("every skill folder has valid strict-YAML SKILL.md frontmatter, <=24KB, com
   assert.match(analyzeRaw, /manifest\.json/);
   assert.match(analyzeRaw, /review-dd-mm-yyyy\.jsonl/);
   assert.match(analyzeRaw, /Previous Review/i);
+  assert.match(analyzeRaw, /Slice D/i);
+  assert.match(analyzeRaw, /Slice E/i);
+  assert.match(analyzeRaw, /process_flow/);
+  assert.match(analyzeRaw, /trace_gap/);
+  assert.match(analyzeRaw, /bottleneck/);
+  assert.match(analyzeRaw, /sota_option/);
+  assert.match(analyzeRaw, /repowise/i);
+
+  // Verify /repo-next supports proactive auto mode and repowise routing
+  const nextRaw = stripBom(fs.readFileSync(path.join(skillsDir, "repo-next", "SKILL.md"), "utf8"));
+  assert.match(nextRaw, /^disable-model-invocation:\s*true\b/m);
+  assert.match(nextRaw, /Proactive `auto` mode/);
+  assert.match(nextRaw, /repowise/i);
 });
