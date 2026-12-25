@@ -131,7 +131,7 @@ function slugifyHeading(text) {
     .replace(/[`*_~]/g, "")
     .replace(/[^\p{L}\p{N}\s-]/gu, "")
     .trim()
-    .replace(/\s+/g, "-");
+    .replace(/ /g, "-");
 }
 
 function collectHeadingSlugs(mdText) {
@@ -372,6 +372,7 @@ test("repo-analyze and repo-next preserve required contracts, references, and va
     /Slice E/i,
     /Slice F/i,
     /Slice G/i,
+    /Slice H/i,
     /Default = Full Audit/i,
     /`quick`\s*\/\s*`lite`/,
     /\/ce-debug/,
@@ -385,9 +386,11 @@ test("repo-analyze and repo-next preserve required contracts, references, and va
     /hardcode_cap/,
     /reference_catalog/,
     /silent_truncation/,
+    /system_design_risk/,
     /sota_option/,
     /repowise/i,
     /scripts\/validate-review\.mjs/,
+    /scripts\/graph-probes\.mjs/,
     /hexagonal\/onion/i,
     /pseudo-tests/i,
     /Data\/KG structural link health/i,
@@ -403,11 +406,13 @@ test("repo-analyze and repo-next preserve required contracts, references, and va
     "hardcode-and-caps-audit.md",
     "boundaries-verification-integrity.md",
     "longitudinal-schema.md",
+    "system-design-audit.md",
   ];
   for (const refFile of requiredRefs) {
     assert.equal(fs.existsSync(path.join(skillsDir, "repo-analyze", "references", refFile)), true);
   }
   assert.equal(fs.existsSync(path.join(skillsDir, "repo-analyze", "scripts", "validate-review.mjs")), true);
+  assert.equal(fs.existsSync(path.join(skillsDir, "repo-analyze", "scripts", "graph-probes.mjs")), true);
 
   const nextRaw = stripBom(fs.readFileSync(path.join(skillsDir, "repo-next", "SKILL.md"), "utf8"));
   for (const re of [

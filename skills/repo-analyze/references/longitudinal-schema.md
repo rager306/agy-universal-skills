@@ -68,7 +68,7 @@ One JSON object per line. Every line requires `schema: "repo-analyze.record/v1"`
 | `gap` | `gap_id`, `priority` (`P0`\|`P1`\|`P2`\|`cut`), `status` (`new`\|`recurring`\|`closed`\|`regressed`), `first_seen`, `title`, `evidence`, `next_cmd`, optional `fitness_check`, `repowise_id` |
 | `role_note` | `role` (`architect`\|`agent`\|`operator`), `points[]` |
 
-### Extended Kinds (`Slice D`, `Slice F`, `Slice G`, `Slice E`)
+### Extended Kinds (`Slice D`, `Slice F`, `Slice G`, `Slice H`, `Slice E`)
 
 | `kind` | Slice | Required Fields & Enums |
 | --- | --- | --- |
@@ -78,6 +78,7 @@ One JSON object per line. Every line requires `schema: "repo-analyze.record/v1"`
 | `bottleneck` | D | `stage`, `mechanism`, `measured` (`boolean`), `metric`, `evidence`, `fix_hint` |
 | `ddia_risk` | F | `domain` (`data_model`\|`storage`\|`replication`\|`partitioning`\|`transactions`\|`stream_derived`\|`fault_tolerance`), `failure_mode`, `current_guarantee`, `severity` (`P0`\|`P1`\|`P2`), `evidence`, `remediation` |
 | `hardcode_cap` | G | `category` (`silent_cap`\|`ops_magic_number`\|`env_coupling`\|`imperative_rule`\|`scattered_config`), `target_layer` (`runtime_config`\|`reference_catalog`\|`declarative_policy`\|`adaptive_or_paginated`), `value`, `locations[]`, `silent_truncation` (`boolean`), `reload_class` (`boot_time`\|`hot_reload`), `severity` (`P0`\|`P1`\|`P2`), `remediation` |
+| `system_design_risk` | H | `dimension` (`ontology_perspectives`\|`trust_authority`\|`durability_lifecycle`\|`resource_economics`\|`contract_evolution`\|`governance_mechanism`), `pattern`, `severity` (`P0`\|`P1`\|`P2`), `confidence` (`proven_graph`\|`observed_runtime`\|`heuristic_needs_check`), `enforcement` (`check`\|`review`), `ratchet_status` (`new`\|`tolerated`\|`na`), `tradeoff`, `evidence`, `remediation` |
 | `sota_option` | E | `target_gap`, `option`, `verdict` (`adopt`\|`pilot`\|`reject`), `source_url`, `rationale` |
 
 ## 3. `review-dd-mm-yyyy.md` (`repo-analyze.review/v1`)
@@ -95,3 +96,8 @@ Pure Markdown explainer (repo-relative links, zero raw HTML tags outside fenced 
   node <skill-dir>/scripts/validate-review.mjs <explainers-dir> [review-id]
   ```
   Run the script directly (do not load its source into context). Fix every reported schema, enum, cross-file mismatch, or raw-HTML error until it exits `0`.
+- **Optional hybrid graph-probe & ratchet baseline (`Slice H`):**
+  ```bash
+  node <skill-dir>/scripts/graph-probes.mjs <repo-root> --json
+  ```
+  Reads optional `<repo-root>/.compound-engineering/arch-ratchet.json` (`schema: "repo-analyze.arch-ratchet/v1"`, `tolerated_ids[]`) to partition findings into `tolerated` vs `new` (`--fail-on-new` for CI gating; `--write-ratchet` only when explicitly updating a baseline).

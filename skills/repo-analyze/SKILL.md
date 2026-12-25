@@ -3,14 +3,13 @@ name: repo-analyze
 description: >-
   Full longitudinal repository audit by default (bare /repo-analyze runs all
   slices: Intent vs. Reality, E2E wiring, 4-plane concurrency/FSM/ordering/
-  overload audit graph, live-log-DB-trace forensics (/ce-debug), 7-domain DDIA
-  data-systems, hardcode/fixed-cap externalization, and external SOTA
-  benchmarks via exa/keenable), with metrics delta (codebase-memory-mcp +
-  repowise), 10-axis maturity matrix (0-3, score_max 30 + V0-V4 verification
-  ladder), multi-role critique, and CI fitness-ratchet Gap-to-Wave roadmap via
-  /ce-help, persisted as tracked artifacts (manifest.json +
-  review-dd-mm-yyyy.md + .jsonl).
-argument-hint: "[default: full audit (all slices); optional: 'quick'|'lite', focus, 'runtime'|'logs'|'ddia'|'hardcode'|'sota', 'no-sota'|'no-hardcode', 'since <ref>', 'against <spec>', 'no-save', 'overwrite']"
+  overload graph, live-log-DB-trace forensics (/ce-debug), 7-domain DDIA,
+  hardcode/fixed-cap externalization, 6-dimension system-design & hybrid
+  codebase-memory-mcp graph-ratchet audit, and external SOTA benchmarks via
+  exa/keenable), with metrics delta, 10-axis maturity matrix (0-3, score_max
+  30 + V0-V4 ladder), multi-role critique, and CI fitness-ratchet Gap-to-Wave
+  roadmap via /ce-help, persisted as validated tracked artifacts.
+argument-hint: "[default: full audit (all slices); optional: 'quick'|'lite', focus, 'runtime'|'logs'|'ddia'|'hardcode'|'sysdesign'|'sota', 'no-sota'|'no-hardcode'|'no-sysdesign', 'since <ref>', 'against <spec>', 'no-save', 'overwrite']"
 disable-model-invocation: true
 compatibility: >-
   Works on Antigravity (Ubuntu CLI, Windows IDE/App, WSL) and oh-my-pi (omp);
@@ -38,7 +37,7 @@ Run an evidence-backed bird's-eye analysis of the repository, compare against th
 - **Root:** Resolve `<explainers-dir>` from `<repo-root>/.compound-engineering/config.yaml` (`docs_root:` -> `<docs_root>/explainers`, never `config.local.yaml`, inside `<repo-root>` and outside `.git/`), else `.compound-engineering/artifacts/explainers`. Check `git check-ignore -q <explainers-dir>` before writing (warn if ignored; never `git add -f`).
 - **Files (3 tracked artifacts per review):**
   1. `manifest.json` (`schema: "repo-analyze.manifest/v1"`): O(1) index read in `S0` (`latest_review_id`, `latest_date`, `latest_sha`, `latest_md`, `latest_jsonl`, `reviews[]` with `score_total`, `score_max: 30`, `score_pct`, `verification_tier`, `p0_open`, `p1_open`, `prev_review_id`; compare `score_pct` + `axis_id`s `1..8` against legacy 8-axis reviews).
-  2. `review-dd-mm-yyyy.jsonl` (`schema: "repo-analyze.record/v1"`): one JSON object per line across 6 core kinds (`meta` with `verification_tier` & `coverage_blind_spots[]`, `axis` `1..10`, `workflow`, `metric`, `gap` with `fitness_check?`, `role_note`) + 7 extended slice kinds (`process_flow`, `boundary_contract` with `confidence: proven_graph|observed_runtime|heuristic_needs_check`, `trace_gap` with `observed_in_logs` / `db_blind_spot`, `bottleneck`, `ddia_risk`, `hardcode_cap` with `reference_catalog` & `silent_truncation`, `sota_option`).
+  2. `review-dd-mm-yyyy.jsonl` (`schema: "repo-analyze.record/v1"`): 6 core kinds (`meta`, `axis` `1..10`, `workflow`, `metric`, `gap` with `fitness_check?`, `role_note`) + 8 extended kinds (`process_flow`, `boundary_contract`, `trace_gap` with `observed_in_logs`/`db_blind_spot`, `bottleneck`, `ddia_risk`, `hardcode_cap` with `reference_catalog`/`silent_truncation`, `system_design_risk`, `sota_option`).
   3. `review-dd-mm-yyyy.md` (`schema: "repo-analyze.review/v1"`): pure Markdown explainer (YAML frontmatter, repo-relative links, zero raw HTML tags).
 - **Collision & validation:** Allocate `-2`, `-3` without `overwrite`; on `overwrite`, compare against that entry's `prev_review_id`. See [references/longitudinal-schema.md](references/longitudinal-schema.md) for exact field tables and run `node <skill-dir>/scripts/validate-review.mjs <explainers-dir> [review-id]` after writing in `S4`.
 
@@ -51,10 +50,10 @@ Run applicable read-only probes in parallel:
 2. **Intent & Governance Docs:** Read `[Workspace Snapshot]` plus `STRATEGY.md`, `README.md`, `AGENTS.md`, `CODING_STANDARDS.md`, `CONCEPTS.md`, `CHANGELOG.md`; list `docs/plans/`, `docs/adr/`, `docs/solutions/`.
 3. **Git & Window Delta:** `git status --short && git log --oneline -n 15`; if `since <ref>` or `prev_sha` exists, guard with `git cat-file -e <ref>^{commit} 2>/dev/null && git diff --stat <ref>..HEAD`.
 4. **Code Graph & Repo Intelligence:** `codebase-memory-mcp` (`get_architecture` + `detect_changes`/`index_status`); when `repowise` is indexed, `get_overview` (or `report --format json --since-last` + `events --since 7d`).
-5. **Prior Decisions (`2brain`, if active):** One read-only `tb_query(action: "search")` scoped to repo name or focus (never `tb_mutate`).
+5. **Prior Decisions (`2brain`, if active):** One read-only `tb_query(action: "search")` scoped to repo name, architecture patterns, or focus (never `tb_mutate`).
 6. **Activate Slices & Execution Mode (Default = Full Audit):**
-   - **No arguments (bare `/repo-analyze`) or `deep` / `full`:** Run **ALL slices (`A + B + C + D + F + G`, then `E` on proven gaps)** (`focus: "full"`). On medium/large repos dispatch **3 parallel `research(flash)` scouts** (`Scout 1: A+C+G`, `Scout 2: B+F`, `Scout 3: D`), then `Slice E` (`self(flash)`) on top proven gaps; on small repos or standalone IDE run inline.
-   - **Narrowing modifiers:** `quick` / `lite` runs `A + B` only; `no-sota` / `no-ddia` / `no-runtime` / `no-hardcode` skips that slice; explicit slice filters (`runtime`/`fsm`/`logs`, `ddia`/`data`, `hardcode`/`caps`, `sota`/`benchmark`) or subsystem `focus` runs `A + B` plus the requested slice(s).
+   - **No arguments (bare `/repo-analyze`) or `deep` / `full`:** Run **ALL slices (`A + B + C + D + F + G + H`, then `E` on proven gaps)** (`focus: "full"`). On medium/large repos dispatch **3 parallel `research(flash)` scouts** (`Scout 1: A+C+G`, `Scout 2: B+F+H[ontology/trust/governance]`, `Scout 3: D+H[durability/economics/evolution]`), then `Slice E` (`self(flash)`) on top proven gaps; on small repos or standalone IDE run inline.
+   - **Narrowing modifiers:** `quick` / `lite` runs `A + B` only; `no-sota` / `no-ddia` / `no-runtime` / `no-hardcode` / `no-sysdesign` skips that slice; explicit slice filters (`runtime`/`fsm`/`logs`, `ddia`/`data`, `hardcode`/`caps`, `sysdesign`/`design`/`trust`/`lifecycle`, `sota`/`benchmark`) or subsystem `focus` runs `A + B` plus the requested slice(s).
 
 ### `S1_EVIDENCE_HARVEST` — Parallel Read-Only Slices
 
@@ -72,9 +71,11 @@ Run applicable read-only probes in parallel:
 - **Slice F *(default in bare/full; filter: `ddia`/`data`/`storage`/`db`/`consistency`; skip: `quick`/`lite`/`no-ddia`)* — Data-Intensive Architecture (`ddia-systems` Lens):**
   - Audit all **7 `ddia-systems` domains** (`data_model`, `storage`, `replication`, `partitioning`, `transactions`, `stream_derived`, `fault_tolerance`; mark inapplicable distributed domains `N/A`). Unlogged DDIA hazards emit both `ddia_risk` and `trace_gap` (`db_blind_spot`). See [references/ddia-audit-checklist.md](references/ddia-audit-checklist.md) (and invoke `ddia-systems` when deeper domain depth is needed).
 - **Slice G *(default in bare/full; filter: `hardcode`/`caps`/`limits`/`config`; skip: `quick`/`lite`/`no-hardcode`)* — Hardcode, Fixed Caps & Config/Catalog Externalization:**
-  - Hunt **5 anti-patterns** (`silent_cap`, `ops_magic_number`, `env_coupling`, `imperative_rule`, `scattered_config`), group duplicates into `locations[]`, and map each to `target_layer` (`runtime_config`, `reference_catalog`, `declarative_policy`, `adaptive_or_paginated`) + `reload_class` (`boot_time`|`hot_reload`). Respect the `keep_in_code` safe-list and escalate `silent_truncation: true` to `P0`/`P1`. See [references/hardcode-and-caps-audit.md](references/hardcode-and-caps-audit.md).
+  - Hunt 5 anti-patterns (`silent_cap`, `ops_magic_number`, `env_coupling`, `imperative_rule`, `scattered_config`), group duplicates into `locations[]`, map to `target_layer` + `reload_class`, respect `keep_in_code`, and escalate `silent_truncation: true` to `P0`/`P1`. See [references/hardcode-and-caps-audit.md](references/hardcode-and-caps-audit.md).
+- **Slice H *(default in bare/full; filter: `sysdesign`/`design`/`trust`/`lifecycle`; skip: `quick`/`lite`/`no-sysdesign`)* — System Design & Hybrid Graph-Ratchet Audit:**
+  - Run `node <skill-dir>/scripts/graph-probes.mjs <repo-root>` (or `--json`) directly (do not load script source) for bounded `proven_graph` facts (`IMPORTS` + non-`unique_name` high-confidence `CALLS`, cross-module cycles, `EnvVar`, `SPAWNS`/`HTTP_CALLS`, hot loops, `ADR`/`Diagram`, co-changes/clones, optional `[TOL]`/`[NEW]` ratchet). Audit the **6 System Design dimensions** (`ontology_perspectives`, `trust_authority`, `durability_lifecycle`, `resource_economics`, `contract_evolution`, `governance_mechanism`; mark inapplicable ones `N/A`), require `Buy / Cost / Evidence` + `[check]`/`[review]` tagging, and emit `system_design_risk`. See [references/system-design-audit.md](references/system-design-audit.md).
 - **Slice E *(default in bare/full when `S1` proves concrete gaps; filter: `sota`/`benchmark`/`research`; skip: `quick`/`lite`/`no-sota`)* — External Best-Practices & Ecosystem Benchmark:**
-  - Auto-detect stack from manifests and run `deep-research` (parallel `self(flash)` scouts across `exa`, `keenable`, `jina`, `2brain`, or `search_web` fallback) scoped strictly to proven gaps; judge each candidate with `ce-pov` (`adopt` | `pilot` | `reject`, primary URL, rationale).
+  - Auto-detect stack from manifests and run `deep-research` (parallel `self(flash)` scouts across `exa`, `keenable`, `jina`, `2brain`, or `search_web` fallback) scoped strictly to proven gaps across 5 evidence sources (docs, source, benchmarks/CVEs, cadence, fit); judge each candidate with `ce-pov` (`adopt` | `pilot` | `reject`, primary URL, rationale).
 
 ### `S2_MATURITY_MATRIX` — Evidence-Anchored 10-Axis Scorecard (`0–3`, `score_max: 30`)
 
@@ -110,8 +111,8 @@ Skip when `no-save` is passed. Ensure `<explainers-dir>/` exists, warn if gitign
 Deliver a crisp executive summary (`ce-noslop`: decision first, exact numbers, clickable artifact links unless `no-save`, zero filler):
 1. **Executive Verdict (2–3 sentences):** Maturity score (`X/30`, `%`, delta) + `V0–V4` tier, biggest outcome, single highest-leverage bottleneck.
 2. **10-Axis Maturity Matrix** (`S2`) + **Previous-Review Delta** + **Coverage Blind Spots**.
-3. **Extended Lens Tables *(for slices that ran)*:** `Slice D` (4-plane `boundary_contract` with `confidence` & `fitness_check`, `process_flow`, live-log/DB `trace_gap` with `root_cause` & `observed_in_logs`, bottlenecks), `Slice F` (`ddia_risk`), `Slice G` (`hardcode_cap` with `target_layer` & `silent_truncation`), `Slice E` (`sota_option`).
-4. **Prioritized Gap-Closure Backlog + ADR-Linked CI Fitness Ratchets:** `P0` (broken seams, hexagonal/port violations, cancel-safety/orphan/lock hazards, isolation/dual-write/fencing bugs, `silent_truncation` caps, critical log blind spots, weakened holdout tests), `P1` (planned intent, bottlenecks, config/catalog externalization, canonical logging, domain semantic/temporal tests), `P2`, `Cut / Defer` (including anti-bloat cuts) — map every `P0`/`P1` boundary defect to its governing ADR ID + concrete `fitness_check` ratchet.
+3. **Extended Lens Tables *(for slices that ran)*:** `Slice D` (`boundary_contract`, `process_flow`, `trace_gap`, bottlenecks), `Slice F` (`ddia_risk`), `Slice G` (`hardcode_cap`), `Slice H` (`system_design_risk` with `enforcement`, `ratchet_status`, and `Buy / Cost / Evidence`), `Slice E` (`sota_option`).
+4. **Prioritized Gap-Closure Backlog + ADR-Linked CI Fitness Ratchets:** `P0` / `P1` / `P2` / `Cut / Defer` — map every `P0`/`P1` boundary or system-design defect to its governing ADR ID, `[check]`/`[review]` fitness ratchet, and `Buy / Cost / Evidence`; require a rule-with-proof for any `recurring >= 2` gap.
 5. **Recommended Next Waves (`/ce-help`):** 1–3 ordered thin waves mapped to exact commands (`/ce-debug`, `/ce-pov`, `/ce-plan`, `/ce-brainstorm`, `/repo-next auto <wave>`). Stop without editing source files and let the user choose.
 
 ## Mandatory Worker Hygiene Block (Paste into `research` Scout Briefs)

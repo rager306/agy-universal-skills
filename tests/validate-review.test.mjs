@@ -208,6 +208,19 @@ function createExtendedRecords(base) {
     },
     {
       ...base,
+      kind: "system_design_risk",
+      dimension: "trust_authority",
+      pattern: "approval_gate",
+      severity: "P0",
+      confidence: "proven_graph",
+      enforcement: "check",
+      ratchet_status: "new",
+      tradeoff: "Buy: blocks self-attested writes; Cost: 40 LOC policy table; Evidence: src/exec.mjs:12",
+      evidence: "src/exec.mjs:12",
+      remediation: "Enforce server-side approval token",
+    },
+    {
+      ...base,
       kind: "sota_option",
       target_gap: "GAP-01",
       option: "AbortSignal.timeout",
@@ -269,13 +282,13 @@ function buildValidFixture(dir, reviewId = "review-25-12-2026", opts = {}) {
   fs.writeFileSync(path.join(dir, `${reviewId}.md`), `${prefix}${createMarkdownFixture(reviewId, eol)}`);
 }
 
-test("validateExplainersDir and CLI pass on complete valid fixture covering all 13 record kinds", () => {
+test("validateExplainersDir and CLI pass on complete valid fixture covering all 14 record kinds", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "validate-review-ok-"));
   try {
     buildValidFixture(dir);
     const res = validateExplainersDir(dir);
     assert.equal(res.ok, true, `Expected pass, got errors: ${res.errors.join("; ")}`);
-    assert.equal(res.summary.recordCount, 15);
+    assert.equal(res.summary.recordCount, 16);
     assert.equal(res.summary.score, "5/6 (83%)");
 
     const cliOut = execFileSync(process.execPath, [SCRIPT, dir, "--json"], { encoding: "utf8" });
@@ -355,6 +368,20 @@ test("validateJsonl enforces axis score math, review_id presence, enums, and uni
       severity: "P1",
       remediation: "fix",
     }),
+    JSON.stringify({
+      schema: "repo-analyze.record/v1",
+      review_id: "r1",
+      kind: "system_design_risk",
+      dimension: "bad_dim",
+      pattern: "approval_gate",
+      severity: "P1",
+      confidence: "proven_graph",
+      enforcement: "magic",
+      ratchet_status: "unknown",
+      tradeoff: "Buy/Cost/Evidence",
+      evidence: "src/a.mjs:1",
+      remediation: "fix",
+    }),
   ].join("\n");
 
   const res = validateJsonl(lines);
@@ -363,6 +390,9 @@ test("validateJsonl enforces axis score math, review_id presence, enums, and uni
   assert.ok(res.errors.some((e) => e.includes("duplicate axis_id 1")));
   assert.ok(res.errors.some((e) => e.includes("score must be integer 0..3")));
   assert.ok(res.errors.some((e) => e.includes('invalid category="invalid_cat"')));
+  assert.ok(res.errors.some((e) => e.includes('invalid dimension="bad_dim"')));
+  assert.ok(res.errors.some((e) => e.includes('invalid enforcement="magic"')));
+  assert.ok(res.errors.some((e) => e.includes('invalid ratchet_status="unknown"')));
   assert.ok(res.errors.some((e) => e.includes('"locations" must be an array')));
   assert.ok(res.errors.some((e) => e.includes('"silent_truncation" must be a boolean')));
   assert.ok(res.errors.some((e) => e.includes("meta.score_max=30 != active axes*3 (3)")));

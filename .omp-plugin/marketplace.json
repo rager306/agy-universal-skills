@@ -10,7 +10,7 @@
     {
       "name": "universal-skills",
       "description": "Clean code, DDIA systems, deep multi-MCP research, AST search, code-graph, ADHD ideation, and /repo-pulse, /repo-analyze, /repo-next, /repo-wrapup workflows",
-      "version": "2.2.0",
+      "version": "2.3.0",
       "author": {
         "name": "Aleksei Podolinnyi"
       },

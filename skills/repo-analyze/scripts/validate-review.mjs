@@ -53,6 +53,16 @@ const HARDCODE_CATEGORIES = new Set([
 ]);
 const TARGET_LAYERS = new Set(["runtime_config", "reference_catalog", "declarative_policy", "adaptive_or_paginated"]);
 const RELOAD_CLASSES = new Set(["boot_time", "hot_reload"]);
+const SYSTEM_DESIGN_DIMENSIONS = new Set([
+  "ontology_perspectives",
+  "trust_authority",
+  "durability_lifecycle",
+  "resource_economics",
+  "contract_evolution",
+  "governance_mechanism",
+]);
+const ENFORCEMENTS = new Set(["check", "review"]);
+const RATCHET_STATUSES = new Set(["new", "tolerated", "na"]);
 const SOTA_VERDICTS = new Set(["adopt", "pilot", "reject"]);
 
 const RECORD_SPECS = {
@@ -140,6 +150,26 @@ const RECORD_SPECS = {
     },
     arrays: ["locations"],
     booleans: ["silent_truncation"],
+  },
+  system_design_risk: {
+    required: [
+      "dimension",
+      "pattern",
+      "severity",
+      "confidence",
+      "enforcement",
+      "ratchet_status",
+      "tradeoff",
+      "evidence",
+      "remediation",
+    ],
+    enums: {
+      dimension: SYSTEM_DESIGN_DIMENSIONS,
+      severity: SEVERITIES,
+      confidence: CONFIDENCES,
+      enforcement: ENFORCEMENTS,
+      ratchet_status: RATCHET_STATUSES,
+    },
   },
   sota_option: {
     required: ["target_gap", "option", "verdict", "source_url", "rationale"],
