@@ -271,10 +271,22 @@ test("every skill folder has valid strict-YAML SKILL.md frontmatter, <=24KB, com
     true,
     "repo-analyze must ship references/hardcode-and-caps-audit.md",
   );
+  assert.equal(
+    fs.existsSync(path.join(skillsDir, "repo-analyze", "references", "boundaries-verification-integrity.md")),
+    true,
+    "repo-analyze must ship references/boundaries-verification-integrity.md",
+  );
+  assert.match(analyzeRaw, /hexagonal\/onion/i);
+  assert.match(analyzeRaw, /pseudo-tests/i);
+  assert.match(analyzeRaw, /Data\/KG structural link health/i);
 
-  // Verify /repo-next supports proactive auto mode and repowise routing
+  // Verify /repo-next supports proactive auto mode, hexagonal boundaries, AST wave pre-scheduling, holdout integrity, and repowise routing
   const nextRaw = stripBom(fs.readFileSync(path.join(skillsDir, "repo-next", "SKILL.md"), "utf8"));
   assert.match(nextRaw, /^disable-model-invocation:\s*true\b/m);
   assert.match(nextRaw, /Proactive `auto` mode/);
   assert.match(nextRaw, /repowise/i);
+  assert.match(nextRaw, /Hexagonal\/onion boundaries/i);
+  assert.match(nextRaw, /sdd-parallel/);
+  assert.match(nextRaw, /NotificationTimeoutSeconds/);
+  assert.match(nextRaw, /holdout/i);
 });
