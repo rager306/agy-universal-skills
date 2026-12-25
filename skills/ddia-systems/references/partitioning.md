@@ -2,6 +2,16 @@
 
 Partitioning (also called sharding) divides a large dataset into smaller subsets called partitions, each stored on a different node. The goal is to spread data and query load evenly across machines, enabling horizontal scaling beyond the capacity of a single node.
 
+## Contents
+
+- [Why Partition?](#why-partition)
+- [Key-Range Partitioning](#key-range-partitioning)
+- [Hash Partitioning](#hash-partitioning)
+- [Secondary Index Partitioning](#secondary-index-partitioning)
+- [Rebalancing Strategies](#rebalancing-strategies)
+- [Request Routing](#request-routing)
+- [Handling Hotspots](#handling-hotspots)
+
 ## Why Partition?
 
 A single database node has hard limits:

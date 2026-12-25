@@ -12,13 +12,13 @@ compatibility: Works on Antigravity (Ubuntu CLI, Windows IDE/App, WSL) and oh-my
 license: MIT
 ---
 
-# Repo Wrap-Up (`/repo-wrapup`) — Implementation, Telemetry & Governor Review
+# Repo Wrap-Up (`/repo-wrapup` · OMP `/skill:repo-wrapup`) — Implementation, Telemetry & Governor Review
 
 Perform a rigorous end-of-session or end-of-milestone review that inspects both **what was built** and **how the agent executed**, identifies durable improvements to keep future runs on trajectory, and summarizes outcomes in plain language.
 
 ## Host Subagent & 1x Quota Rule
 
-- In Antigravity, use built-in `invoke_subagent(TypeName="research", Model="flash")` only if the diff or log volume warrants parallel read-only auditing; never call `define_subagent` or custom `agents/*.md` (4x quota trap).
+- In Antigravity, use built-in `invoke_subagent(TypeName="research", Model="flash")` only if the diff or log volume warrants parallel read-only auditing; never call `define_subagent` or custom `agents/*.md` (`1.5.17–1.5.31` 4x quota / `>= 1.5.32` `#2716` model override), and omit `ask_question`/`update_steps` inside `agy >= 1.6.0` non-interactive subagent briefs.
 - In `oh-my-pi` (`omp`), use `task` with bundled `scout` or `reviewer` on the fast (`smol`) tier when delegating read-only review.
 - In standalone IDE (or any host without subagent spawning), execute all five phases directly inline.
 

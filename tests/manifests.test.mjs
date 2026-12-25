@@ -5,54 +5,16 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const EXTERNAL_TOOL_SIGNAL_RE = /\b(?:ast-grep|codebase-memory-mcp|npx\s+skills)\b/i;
+const LOCAL_MD_LINK_RE = /(?<!!)\[[^\]]*\]\((?!https?:\/\/|mailto:|#)([^)\s#]+)(?:#[^)\s]*)?(?:\s+"[^"]*")?\)/g;
 
 function stripBom(text) {
   return text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
 }
 
-test("plugin.json is valid and ships zero custom agents or hooks", () => {
-  const manifest = JSON.parse(stripBom(fs.readFileSync(path.join(ROOT, "plugin.json"), "utf8")));
-  assert.match(manifest.name, /^[a-z0-9]+(-[a-z0-9]+)*$/);
-  assert.ok(manifest.displayName);
-  assert.ok(manifest.version);
-  assert.ok(manifest.logo);
-  assert.equal(fs.existsSync(path.join(ROOT, manifest.logo)), true);
-  assert.ok(
-    !Array.isArray(manifest.suggestedPrompts) || manifest.suggestedPrompts.length <= 3,
-    "plugin.json suggestedPrompts must have <= 3 items (agy plugin validate --strict)",
-  );
-  assert.equal(fs.existsSync(path.join(ROOT, "agents")), false, "Must ship zero custom agents (R8 4x quota guard)");
-  assert.equal(fs.existsSync(path.join(ROOT, "hooks.json")), false, "Universal skills bundle ships no hooks");
-  assert.equal(
-    fs.existsSync(path.join(ROOT, "hooks", "hooks.json")),
-    false,
-    "Universal skills bundle ships no nested hooks",
-  );
-  assert.equal(fs.existsSync(path.join(ROOT, "rules")), false, "Universal skills bundle ships no always_on rules");
-  assert.equal(
-    String(manifest.$schema || "").includes("agent-plugins.org"),
-    false,
-    "plugin.json must not declare agent-plugins.org $schema (breaks disable-model-invocation in OMP >= 17.3)",
-  );
-
-  const pkg = JSON.parse(stripBom(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")));
-  assert.equal(pkg.version, manifest.version, "package.json version must match plugin.json");
-  assert.deepEqual(pkg.omp?.skills, ["./skills"]);
-  assert.deepEqual(pkg.pi?.skills, ["./skills"]);
-
-  const marketplace = JSON.parse(stripBom(fs.readFileSync(path.join(ROOT, ".omp-plugin", "marketplace.json"), "utf8")));
-  assert.equal(marketplace.plugins?.[0]?.name, manifest.name);
-  assert.equal(marketplace.plugins?.[0]?.version, manifest.version);
-  assert.equal(marketplace.plugins?.[0]?.source, "./");
-
-  const biome = JSON.parse(stripBom(fs.readFileSync(path.join(ROOT, "biome.json"), "utf8")));
-  assert.ok(Array.isArray(biome.files?.includes));
-  assert.equal(
-    biome.files.includes.some((pattern) => pattern.endsWith(".md")),
-    false,
-    "Biome must not format SKILL.md or Markdown files",
-  );
-});
+function readJson(relPath) {
+  return JSON.parse(stripBom(fs.readFileSync(path.join(ROOT, relPath), "utf8")));
+}
 
 function walkMarkdownFiles(dir, out = []) {
   for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -68,225 +30,395 @@ function stripInlineCode(line) {
   return String(line ?? "").replace(/(?<!`)(`+)(?!`)([\s\S]*?)(?<!`)\1(?!`)/g, "");
 }
 
-const EXTERNAL_TOOL_SIGNAL_RE = /\b(?:ast-grep|codebase-memory-mcp|npx\s+skills)\b/i;
+function advanceFence(trimmedLine, fenceChar) {
+  const m = /^(`{3,}|~{3,})/.exec(trimmedLine);
+  if (!m) return { toggled: false, fenceChar };
+  if (!fenceChar) return { toggled: true, fenceChar: m[1][0] };
+  if (m[1][0] === fenceChar) return { toggled: true, fenceChar: "" };
+  return { toggled: false, fenceChar };
+}
+
+function extractLocalLinks(mdText) {
+  const links = [];
+  let fenceChar = "";
+  for (const line of mdText.split(/\r?\n/)) {
+    const state = advanceFence(line.trim(), fenceChar);
+    fenceChar = state.fenceChar;
+    if (state.toggled || fenceChar) continue;
+    const cleanLine = stripInlineCode(line);
+    LOCAL_MD_LINK_RE.lastIndex = 0;
+    for (let m = LOCAL_MD_LINK_RE.exec(cleanLine); m !== null; m = LOCAL_MD_LINK_RE.exec(cleanLine)) {
+      links.push(m[1]);
+    }
+  }
+  return links;
+}
+
+function stripFencedAndInlineCode(text) {
+  const out = [];
+  let fenceChar = "";
+  for (const line of text.split(/\r?\n/)) {
+    const state = advanceFence(line.trim(), fenceChar);
+    fenceChar = state.fenceChar;
+    if (!state.toggled && !fenceChar) out.push(stripInlineCode(line));
+  }
+  return out.join("\n");
+}
+
+function isQuotedScalar(rawVal) {
+  const doubleQuoted = rawVal.startsWith('"') && rawVal.endsWith('"') && rawVal.length >= 2;
+  const singleQuoted = rawVal.startsWith("'") && rawVal.endsWith("'") && rawVal.length >= 2;
+  return doubleQuoted || singleQuoted;
+}
+
+function isBlockScalarHeader(rawVal) {
+  return /^[>|][+-]?\d*$/.test(rawVal) || /^[>|]\d+[+-]?$/.test(rawVal);
+}
+
+function assertYamlScalarSafe(key, rawVal, label) {
+  assert.equal(
+    /:(?:\s|$)/.test(rawVal),
+    false,
+    `${label} frontmatter field "${key}" contains unquoted ":" followed by space/EOL (breaks strict YAML parsers such as agy 1.3.5); quote it or use ">-"`,
+  );
+  assert.equal(
+    /\s#/.test(rawVal),
+    false,
+    `${label} frontmatter field "${key}" contains unquoted " #" (treated as YAML comment); quote it or use ">-"`,
+  );
+}
 
 function assertStrictYamlFrontmatter(frontmatter, label) {
-  const lines = frontmatter.split(/\r?\n/);
   let blockIndent = -1;
-  for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i];
+  for (const line of frontmatter.split(/\r?\n/)) {
     const trimmed = line.trim();
     if (trimmed === "" || trimmed.startsWith("#")) continue;
     const indent = line.length - line.trimStart().length;
-    if (blockIndent >= 0) {
-      if (indent > blockIndent) continue;
-      blockIndent = -1;
-    }
+    if (blockIndent >= 0 && indent > blockIndent) continue;
+    blockIndent = -1;
     const kv = /^([ \t]*)([A-Za-z0-9_-]+):(?:[ \t]+(.*)|[ \t]*)$/.exec(line);
     if (!kv) continue;
-    const key = kv[2];
     const rawVal = (kv[3] ?? "").trim();
-    if (!rawVal) continue;
-    if (/^[>|][+-]?\d*$/.test(rawVal) || /^[>|]\d+[+-]?$/.test(rawVal)) {
+    if (!rawVal || isQuotedScalar(rawVal)) continue;
+    if (isBlockScalarHeader(rawVal)) {
       blockIndent = kv[1].length;
       continue;
     }
-    const isQuoted =
-      (rawVal.startsWith('"') && rawVal.endsWith('"') && rawVal.length >= 2) ||
-      (rawVal.startsWith("'") && rawVal.endsWith("'") && rawVal.length >= 2);
-    if (isQuoted) continue;
+    assertYamlScalarSafe(kv[2], rawVal, label);
+  }
+}
+
+function parseFrontmatterDescription(fm) {
+  const fmLines = fm.split(/\r?\n/);
+  for (let i = 0; i < fmLines.length; i += 1) {
+    const m = /^description:\s*(.*)$/.exec(fmLines[i]);
+    if (!m) continue;
+    const val = m[1].trim();
+    if (!isBlockScalarHeader(val)) return val.replace(/^["']|["']$/g, "").trim();
+    const block = [];
+    for (let j = i + 1; j < fmLines.length; j += 1) {
+      if (/^\s+/.test(fmLines[j]) || fmLines[j].trim() === "") block.push(fmLines[j].trim());
+      else break;
+    }
+    return block.join(" ").trim();
+  }
+  return "";
+}
+
+function slugifyHeading(text) {
+  return text
+    .toLowerCase()
+    .replace(/[`*_~]/g, "")
+    .replace(/[^\p{L}\p{N}\s-]/gu, "")
+    .trim()
+    .replace(/\s+/g, "-");
+}
+
+function collectHeadingSlugs(mdText) {
+  const slugs = new Set();
+  const counts = new Map();
+  let fenceChar = "";
+  for (const line of mdText.split(/\r?\n/)) {
+    const state = advanceFence(line.trim(), fenceChar);
+    fenceChar = state.fenceChar;
+    if (state.toggled || fenceChar) continue;
+    const m = /^#{1,6}\s+(.+?)\s*#*$/.exec(line);
+    if (!m) continue;
+    const base = slugifyHeading(m[1]);
+    const n = counts.get(base) ?? 0;
+    counts.set(base, n + 1);
+    slugs.add(n === 0 ? base : `${base}-${n}`);
+  }
+  return slugs;
+}
+
+function assertTocAnchorsResolve(refText, relFromRoot) {
+  const slugs = collectHeadingSlugs(refText);
+  const top = refText.split(/\r?\n/).slice(0, 35).join("\n");
+  for (const m of top.matchAll(/\[[^\]]+\]\(#([^)\s]+)\)/g)) {
+    assert.equal(slugs.has(m[1]), true, `Broken TOC anchor "#${m[1]}" in ${relFromRoot}`);
+  }
+}
+
+function hasReferenceToc(refLines) {
+  const top = refLines.slice(0, 35).join("\n");
+  if (/^##\s*(?:table of contents|contents|toc)\b/im.test(top)) return true;
+  return (top.match(/\[[^\]]+\]\(#/g) || []).length >= 3;
+}
+
+function assertReferencesProgressiveDisclosure(skillName, skillDir, skillLinks) {
+  const refsDir = path.join(skillDir, "references");
+  if (!fs.existsSync(refsDir)) return;
+  const linkedTargets = new Set(skillLinks.map((l) => path.resolve(skillDir, l)));
+  for (const refFile of walkMarkdownFiles(refsDir)) {
+    const relFromRoot = path.relative(ROOT, refFile);
     assert.equal(
-      /:(?:\s|$)/.test(rawVal),
-      false,
-      `${label} frontmatter field "${key}" contains unquoted ":" followed by space/EOL (breaks strict YAML parsers such as agy 1.3.5); quote it or use ">-"`,
+      linkedTargets.has(path.resolve(refFile)),
+      true,
+      `Orphan reference file ${relFromRoot} is not linked from ${skillName}/SKILL.md`,
     );
+    const refText = stripBom(fs.readFileSync(refFile, "utf8"));
+    const refLines = refText.split(/\r?\n/);
+    if (refLines.length > 100) {
+      assert.equal(
+        hasReferenceToc(refLines),
+        true,
+        `Reference ${relFromRoot} (${refLines.length} lines > 100) must include a TOC near the top`,
+      );
+      assertTocAnchorsResolve(refText, relFromRoot);
+    }
+    const nestedLinks = extractLocalLinks(refText);
     assert.equal(
-      /\s#/.test(rawVal),
-      false,
-      `${label} frontmatter field "${key}" contains unquoted " #" (treated as YAML comment); quote it or use ">-"`,
+      nestedLinks.length,
+      0,
+      `Reference ${relFromRoot} must stay 1 level deep from SKILL.md (found nested link(s): ${nestedLinks.join(", ")})`,
     );
   }
 }
 
-test("every skill folder has valid strict-YAML SKILL.md frontmatter, <=24KB, compatibility where required, IDE fallback for subagent skills, and valid local links across all markdown files", () => {
+function assertSkillFrontmatter(skillName, fm) {
+  assertStrictYamlFrontmatter(fm, `${skillName}/SKILL.md`);
+  const nameMatch = /^name:\s*(.+)$/m.exec(fm);
+  assert.ok(nameMatch, `Missing frontmatter name in ${skillName}/SKILL.md`);
+  const parsedName = nameMatch[1]
+    .trim()
+    .replace(/^["']|["']$/g, "")
+    .trim();
+  assert.equal(parsedName, skillName, `Frontmatter name mismatch in ${skillName}/SKILL.md`);
+
+  const parsedDesc = parseFrontmatterDescription(fm);
+  assert.ok(parsedDesc.length >= 20, `Missing or empty frontmatter description in ${skillName}/SKILL.md`);
+  assert.ok(
+    parsedDesc.length <= 1_024,
+    `Frontmatter description in ${skillName}/SKILL.md exceeds 1,024 chars (${parsedDesc.length})`,
+  );
+  assert.equal(
+    /[<>]/.test(parsedDesc),
+    false,
+    `Frontmatter description in ${skillName}/SKILL.md contains "<" or ">" (escaped as HTML entities in Claude Code)`,
+  );
+  assert.match(fm, /^license:\s*\S+/m, `Missing frontmatter license in ${skillName}/SKILL.md`);
+  return { parsedDesc, isManualOnly: /^disable-model-invocation:\s*true\b/m.test(fm) };
+}
+
+function assertSkillLinks(skillName, skillDir, content) {
+  const skillLinks = extractLocalLinks(content);
+  for (const relLink of skillLinks) {
+    assert.equal(
+      relLink.startsWith("../") || relLink.includes("/../"),
+      false,
+      `Cross-skill relative link "${relLink}" in ${skillName}/SKILL.md breaks standalone and OMP skill:// resolution`,
+    );
+    const target = path.resolve(skillDir, relLink);
+    assert.equal(fs.existsSync(target), true, `Broken local link "${relLink}" in ${skillName}/SKILL.md`);
+  }
+  assertReferencesProgressiveDisclosure(skillName, skillDir, skillLinks);
+}
+
+function assertSkillBody(ctx) {
+  const { skillName, skillDir, fm, body, isManualOnly } = ctx;
+  const trimmedBody = body.trim();
+  const bodyLines = trimmedBody.split(/\r?\n/).length;
+  const estBodyTokens = Math.round(Buffer.byteLength(trimmedBody, "utf8") / 3.8);
+  assert.ok(bodyLines <= 500, `${skillName}/SKILL.md body exceeds 500-line limit (${bodyLines})`);
+  assert.ok(estBodyTokens <= 5_000, `${skillName}/SKILL.md body exceeds 5,000-token budget (~${estBodyTokens} tokens)`);
+  assert.equal(
+    /(?<!\\)\$\d+\b/.test(stripFencedAndInlineCode(body)),
+    false,
+    `${skillName}/SKILL.md contains unescaped "$N" positional token in prose (expanded as argument in Claude Code)`,
+  );
+  if (fs.existsSync(path.join(skillDir, "references"))) {
+    assert.ok(
+      trimmedBody.length >= 400,
+      `Skill ${skillName} has references/ but SKILL.md body is too thin (<400 chars) to stand alone`,
+    );
+  }
+  if (EXTERNAL_TOOL_SIGNAL_RE.test(body)) {
+    const compatMatch = /^compatibility:\s*(.+)$/m.exec(fm);
+    assert.ok(compatMatch?.[1]?.trim(), `Missing compatibility frontmatter in ${skillName}/SKILL.md`);
+  }
+  if (/\binvoke_subagent\b/.test(body)) {
+    assert.match(
+      body,
+      /\b(?:fallback|standalone\s+IDE|inline)\b/i,
+      `Skill ${skillName} uses invoke_subagent without documenting a standalone IDE fallback`,
+    );
+  }
+  if (isManualOnly && skillName.startsWith("repo-")) {
+    assert.match(
+      body,
+      new RegExp(`/skill:${skillName}\\b`),
+      `Manual skill ${skillName}/SKILL.md must document OMP /skill:${skillName} invocation syntax`,
+    );
+  }
+}
+
+function validateSkillDirectory(skillsDir, skillName) {
+  const skillDir = path.join(skillsDir, skillName);
+  const skillMd = path.join(skillDir, "SKILL.md");
+  assert.equal(fs.existsSync(skillMd), true, `Missing SKILL.md in ${skillName}`);
+  const content = stripBom(fs.readFileSync(skillMd, "utf8"));
+  assert.ok(Buffer.byteLength(content, "utf8") <= 24_000, `${skillName}/SKILL.md exceeds 24KB limit`);
+
+  const fmMatch = /^---\r?\n([\s\S]*?)\r?\n---/.exec(content);
+  assert.ok(fmMatch, `Missing or unclosed YAML frontmatter in ${skillName}/SKILL.md`);
+  const fm = fmMatch[1];
+  const { parsedDesc, isManualOnly } = assertSkillFrontmatter(skillName, fm);
+  assertSkillBody({ skillName, skillDir, fm, body: content.slice(fmMatch[0].length), isManualOnly });
+  assertSkillLinks(skillName, skillDir, content);
+  return { parsedDesc, isManualOnly };
+}
+
+test("plugin.json is valid and ships zero custom agents or hooks", () => {
+  const manifest = readJson("plugin.json");
+  assert.match(manifest.name, /^[a-z0-9]+(-[a-z0-9]+)*$/);
+  assert.ok(manifest.displayName);
+  assert.ok(manifest.version);
+  assert.ok(manifest.logo);
+  assert.equal(fs.existsSync(path.join(ROOT, manifest.logo)), true);
+  assert.ok(
+    !Array.isArray(manifest.suggestedPrompts) || manifest.suggestedPrompts.length <= 3,
+    "plugin.json suggestedPrompts must have <= 3 items (agy plugin validate --strict)",
+  );
+  assert.equal(fs.existsSync(path.join(ROOT, "agents")), false, "Must ship zero custom agents (R8 4x quota guard)");
+  assert.equal(fs.existsSync(path.join(ROOT, "hooks.json")), false, "Universal skills bundle ships no hooks");
+  assert.equal(fs.existsSync(path.join(ROOT, "hooks", "hooks.json")), false, "Must ship no nested hooks");
+  assert.equal(fs.existsSync(path.join(ROOT, "rules")), false, "Universal skills bundle ships no always_on rules");
+  assert.equal(
+    String(manifest.$schema || "").includes("agent-plugins.org"),
+    false,
+    "plugin.json must not declare agent-plugins.org $schema (breaks disable-model-invocation in OMP >= 17.3)",
+  );
+
+  const pkg = readJson("package.json");
+  assert.equal(pkg.version, manifest.version, "package.json version must match plugin.json");
+  assert.deepEqual(pkg.omp?.skills, ["./skills"]);
+  assert.deepEqual(pkg.pi?.skills, ["./skills"]);
+
+  const marketplace = readJson(path.join(".omp-plugin", "marketplace.json"));
+  assert.equal(marketplace.plugins?.[0]?.name, manifest.name);
+  assert.equal(marketplace.plugins?.[0]?.version, manifest.version);
+  assert.equal(marketplace.plugins?.[0]?.source, "./");
+
+  const biome = readJson("biome.json");
+  assert.ok(Array.isArray(biome.files?.includes));
+  assert.equal(
+    biome.files.includes.some((pattern) => pattern.endsWith(".md")),
+    false,
+    "Biome must not format SKILL.md or Markdown files",
+  );
+});
+
+test("every skill meets AGY, OMP, and Claude Code progressive-disclosure invariants", () => {
   const skillsDir = path.join(ROOT, "skills");
   const entries = fs.readdirSync(skillsDir, { withFileTypes: true }).filter((e) => e.isDirectory());
   assert.ok(entries.length >= 11);
+
   let totalDescriptionChars = 0;
   let manualOnlyCount = 0;
-
   for (const entry of entries) {
-    const skillDir = path.join(skillsDir, entry.name);
-    const skillMd = path.join(skillDir, "SKILL.md");
-    assert.equal(fs.existsSync(skillMd), true, `Missing SKILL.md in ${entry.name}`);
-    const content = stripBom(fs.readFileSync(skillMd, "utf8"));
-    assert.ok(Buffer.byteLength(content, "utf8") <= 24_000, `${entry.name}/SKILL.md exceeds 24KB limit`);
-
-    const fmMatch = /^---\r?\n([\s\S]*?)\r?\n---/.exec(content);
-    assert.ok(fmMatch, `Missing or unclosed YAML frontmatter in ${entry.name}/SKILL.md`);
-    const fm = fmMatch[1];
-    assertStrictYamlFrontmatter(fm, `${entry.name}/SKILL.md`);
-
-    const nameMatch = /^name:\s*(.+)$/m.exec(fm);
-    assert.ok(nameMatch, `Missing frontmatter name in ${entry.name}/SKILL.md`);
-    const parsedName = nameMatch[1]
-      .trim()
-      .replace(/^["']|["']$/g, "")
-      .trim();
-    assert.equal(parsedName, entry.name, `Frontmatter name mismatch in ${entry.name}/SKILL.md`);
-
-    const fmLines = fm.split(/\r?\n/);
-    let parsedDesc = "";
-    for (let i = 0; i < fmLines.length; i += 1) {
-      const m = /^description:\s*(.*)$/.exec(fmLines[i]);
-      if (!m) continue;
-      const val = m[1].trim();
-      if (/^[>|][+-]?$/.test(val)) {
-        const block = [];
-        for (let j = i + 1; j < fmLines.length; j += 1) {
-          if (/^\s+/.test(fmLines[j]) || fmLines[j].trim() === "") block.push(fmLines[j].trim());
-          else break;
-        }
-        parsedDesc = block.join(" ").trim();
-      } else {
-        parsedDesc = val.replace(/^["']|["']$/g, "").trim();
-      }
-      break;
-    }
-    assert.ok(parsedDesc.length >= 20, `Missing or empty frontmatter description in ${entry.name}/SKILL.md`);
-    const isManualOnly = /^disable-model-invocation:\s*true\b/m.test(fm);
-    if (isManualOnly) {
-      manualOnlyCount += 1;
-    } else {
-      totalDescriptionChars += parsedDesc.length;
-    }
-
-    const body = content.slice(fmMatch[0].length);
-    if (fs.existsSync(path.join(skillDir, "references"))) {
-      // #1643 resilience: keep core workflow instructions inside SKILL.md so skills stay usable if reading external references triggers out-of-workspace prompts
-      assert.ok(
-        body.trim().length >= 400,
-        `Skill ${entry.name} has references/ but SKILL.md body is too thin (<400 chars) to stand alone`,
-      );
-    }
-    if (EXTERNAL_TOOL_SIGNAL_RE.test(body)) {
-      const compatMatch = /^compatibility:\s*(.+)$/m.exec(fm);
-      assert.ok(compatMatch?.[1]?.trim(), `Missing compatibility frontmatter in ${entry.name}/SKILL.md`);
-    }
-    if (/\binvoke_subagent\b/.test(body)) {
-      assert.match(
-        body,
-        /\b(?:fallback|standalone\s+IDE|inline)\b/i,
-        `Skill ${entry.name} uses invoke_subagent without documenting a standalone IDE fallback`,
-      );
-    }
-
-    // Verify all local relative Markdown file links exist on disk (SKILL.md + references/*.md)
-    const linkRe = /(?<!!)\[[^\]]*\]\((?!https?:\/\/|mailto:|#)([^)\s#]+)(?:#[^)\s]*)?(?:\s+"[^"]*")?\)/g;
-    for (const mdFile of walkMarkdownFiles(skillDir)) {
-      const mdText = stripBom(fs.readFileSync(mdFile, "utf8"));
-      let inFence = false;
-      let fenceChar = "";
-      for (const line of mdText.split(/\r?\n/)) {
-        const fenceMatch = /^(`{3,}|~{3,})/.exec(line.trim());
-        if (fenceMatch) {
-          if (!inFence) {
-            inFence = true;
-            fenceChar = fenceMatch[1][0];
-          } else if (fenceMatch[1][0] === fenceChar) {
-            inFence = false;
-            fenceChar = "";
-          }
-          continue;
-        }
-        if (inFence) continue;
-        const cleanLine = stripInlineCode(line);
-        linkRe.lastIndex = 0;
-        for (let m = linkRe.exec(cleanLine); m !== null; m = linkRe.exec(cleanLine)) {
-          const target = path.resolve(path.dirname(mdFile), m[1]);
-          assert.equal(fs.existsSync(target), true, `Broken local link "${m[1]}" in ${path.relative(ROOT, mdFile)}`);
-        }
-      }
-    }
+    const { parsedDesc, isManualOnly } = validateSkillDirectory(skillsDir, entry.name);
+    if (isManualOnly) manualOnlyCount += 1;
+    else totalDescriptionChars += parsedDesc.length;
   }
+
   assert.ok(manualOnlyCount >= 4, `Expected >= 4 manual-only slash-command skills, found ${manualOnlyCount}`);
   assert.ok(
     totalDescriptionChars <= 3_000,
     `Total Turn-1 active skill description footprint (${totalDescriptionChars} chars) exceeds 3,000-char budget`,
   );
+});
 
-  // Verify /repo-analyze contract: manual-only, longitudinal manifest + review-dd-mm-yyyy.jsonl, 10-axis matrix + V0-V4 ladder, 4-plane graph, runtime/ddia/hardcode/sota modes, repowise routing, /ce-help routing
+test("repo-analyze and repo-next preserve required contracts, references, and validator script", () => {
+  const skillsDir = path.join(ROOT, "skills");
   const analyzeRaw = stripBom(fs.readFileSync(path.join(skillsDir, "repo-analyze", "SKILL.md"), "utf8"));
-  assert.match(analyzeRaw, /^disable-model-invocation:\s*true\b/m);
-  assert.match(analyzeRaw, /read-only/i);
-  assert.match(analyzeRaw, /10-Axis/i);
-  assert.match(analyzeRaw, /score_max:\s*30/);
-  assert.match(analyzeRaw, /verification_tier/);
-  assert.match(analyzeRaw, /coverage_blind_spots/);
-  assert.match(analyzeRaw, /proven_graph/);
-  assert.match(analyzeRaw, /boundary_contract/);
-  assert.match(analyzeRaw, /fitness_check/);
-  assert.match(analyzeRaw, /\/ce-help/);
-  assert.match(analyzeRaw, /UNVERIFIED/);
-  assert.match(analyzeRaw, /\.compound-engineering\/artifacts\/explainers/);
-  assert.match(analyzeRaw, /manifest\.json/);
-  assert.match(analyzeRaw, /review-dd-mm-yyyy\.jsonl/);
-  assert.match(analyzeRaw, /Previous Review/i);
-  assert.match(analyzeRaw, /Slice D/i);
-  assert.match(analyzeRaw, /Slice E/i);
-  assert.match(analyzeRaw, /Slice F/i);
-  assert.match(analyzeRaw, /Slice G/i);
-  assert.match(analyzeRaw, /Default = Full Audit/i);
-  assert.match(analyzeRaw, /`quick`\s*\/\s*`lite`/);
-  assert.match(analyzeRaw, /\/ce-debug/);
-  assert.match(analyzeRaw, /ddia-systems/);
-  assert.match(analyzeRaw, /process_flow/);
-  assert.match(analyzeRaw, /trace_gap/);
-  assert.match(analyzeRaw, /db_blind_spot/);
-  assert.match(analyzeRaw, /observed_in_logs/);
-  assert.match(analyzeRaw, /bottleneck/);
-  assert.match(analyzeRaw, /ddia_risk/);
-  assert.match(analyzeRaw, /hardcode_cap/);
-  assert.match(analyzeRaw, /reference_catalog/);
-  assert.match(analyzeRaw, /silent_truncation/);
-  assert.match(analyzeRaw, /sota_option/);
-  assert.match(analyzeRaw, /repowise/i);
-  assert.equal(
-    fs.existsSync(path.join(skillsDir, "repo-analyze", "references", "concurrency-fsm-graph-audit.md")),
-    true,
-    "repo-analyze must ship references/concurrency-fsm-graph-audit.md",
-  );
-  assert.equal(
-    fs.existsSync(path.join(skillsDir, "repo-analyze", "references", "log-and-db-trace-forensics.md")),
-    true,
-    "repo-analyze must ship references/log-and-db-trace-forensics.md",
-  );
-  assert.equal(
-    fs.existsSync(path.join(skillsDir, "repo-analyze", "references", "ddia-audit-checklist.md")),
-    true,
-    "repo-analyze must ship references/ddia-audit-checklist.md",
-  );
-  assert.equal(
-    fs.existsSync(path.join(skillsDir, "repo-analyze", "references", "hardcode-and-caps-audit.md")),
-    true,
-    "repo-analyze must ship references/hardcode-and-caps-audit.md",
-  );
-  assert.equal(
-    fs.existsSync(path.join(skillsDir, "repo-analyze", "references", "boundaries-verification-integrity.md")),
-    true,
-    "repo-analyze must ship references/boundaries-verification-integrity.md",
-  );
-  assert.match(analyzeRaw, /hexagonal\/onion/i);
-  assert.match(analyzeRaw, /pseudo-tests/i);
-  assert.match(analyzeRaw, /Data\/KG structural link health/i);
+  const analyzePatterns = [
+    /^disable-model-invocation:\s*true\b/m,
+    /read-only/i,
+    /10-Axis/i,
+    /score_max:\s*30/,
+    /verification_tier/,
+    /coverage_blind_spots/,
+    /proven_graph/,
+    /boundary_contract/,
+    /fitness_check/,
+    /\/ce-help/,
+    /UNVERIFIED/,
+    /\.compound-engineering\/artifacts\/explainers/,
+    /manifest\.json/,
+    /review-dd-mm-yyyy\.jsonl/,
+    /Previous Review/i,
+    /Slice D/i,
+    /Slice E/i,
+    /Slice F/i,
+    /Slice G/i,
+    /Default = Full Audit/i,
+    /`quick`\s*\/\s*`lite`/,
+    /\/ce-debug/,
+    /ddia-systems/,
+    /process_flow/,
+    /trace_gap/,
+    /db_blind_spot/,
+    /observed_in_logs/,
+    /bottleneck/,
+    /ddia_risk/,
+    /hardcode_cap/,
+    /reference_catalog/,
+    /silent_truncation/,
+    /sota_option/,
+    /repowise/i,
+    /scripts\/validate-review\.mjs/,
+    /hexagonal\/onion/i,
+    /pseudo-tests/i,
+    /Data\/KG structural link health/i,
+  ];
+  for (const re of analyzePatterns) {
+    assert.match(analyzeRaw, re);
+  }
 
-  // Verify /repo-next supports proactive auto mode, hexagonal boundaries, AST wave pre-scheduling, holdout integrity, and repowise routing
+  const requiredRefs = [
+    "concurrency-fsm-graph-audit.md",
+    "log-and-db-trace-forensics.md",
+    "ddia-audit-checklist.md",
+    "hardcode-and-caps-audit.md",
+    "boundaries-verification-integrity.md",
+    "longitudinal-schema.md",
+  ];
+  for (const refFile of requiredRefs) {
+    assert.equal(fs.existsSync(path.join(skillsDir, "repo-analyze", "references", refFile)), true);
+  }
+  assert.equal(fs.existsSync(path.join(skillsDir, "repo-analyze", "scripts", "validate-review.mjs")), true);
+
   const nextRaw = stripBom(fs.readFileSync(path.join(skillsDir, "repo-next", "SKILL.md"), "utf8"));
-  assert.match(nextRaw, /^disable-model-invocation:\s*true\b/m);
-  assert.match(nextRaw, /Proactive `auto` mode/);
-  assert.match(nextRaw, /repowise/i);
-  assert.match(nextRaw, /Hexagonal\/onion boundaries/i);
-  assert.match(nextRaw, /sdd-parallel/);
-  assert.match(nextRaw, /NotificationTimeoutSeconds/);
-  assert.match(nextRaw, /holdout/i);
+  for (const re of [
+    /^disable-model-invocation:\s*true\b/m,
+    /Proactive `auto` mode/,
+    /repowise/i,
+    /Hexagonal\/onion boundaries/i,
+    /sdd-parallel/,
+    /NotificationTimeoutSeconds/,
+    /holdout/i,
+  ]) {
+    assert.match(nextRaw, re);
+  }
 });

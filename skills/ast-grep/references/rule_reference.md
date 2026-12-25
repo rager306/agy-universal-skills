@@ -2,6 +2,17 @@
 
 This document provides comprehensive documentation for ast-grep rule syntax, covering all rule types and metavariables.
 
+## Contents
+
+- [Introduction to ast-grep Rules](#introduction-to-ast-grep-rules)
+- [Anatomy of an ast-grep Rule Object](#anatomy-of-an-ast-grep-rule-object)
+- [Atomic Rules](#atomic-rules)
+- [Relational Rules](#relational-rules)
+- [Composite Rules](#composite-rules)
+- [Metavariables](#metavariables)
+- [Common Patterns and Examples](#common-patterns-and-examples)
+- [Troubleshooting Tips](#troubleshooting-tips)
+
 ## Introduction to ast-grep Rules
 
 ast-grep rules are declarative specifications for matching and filtering Abstract Syntax Tree (AST) nodes. They enable structural code search and analysis by defining conditions an AST node must meet to be matched.

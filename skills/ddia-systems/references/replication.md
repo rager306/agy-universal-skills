@@ -2,6 +2,16 @@
 
 Replication means keeping a copy of the same data on multiple machines connected via a network. The reasons for replication are: keeping data geographically close to users (reduce latency), allowing the system to continue working even if some machines fail (increase availability), and scaling out the number of machines that can serve read queries (increase read throughput).
 
+## Contents
+
+- [Single-Leader Replication](#single-leader-replication)
+- [Replication Lag Problems](#replication-lag-problems)
+- [Multi-Leader Replication](#multi-leader-replication)
+- [Leaderless Replication](#leaderless-replication)
+- [CRDTs: Conflict-Free Replicated Data Types](#crdts-conflict-free-replicated-data-types)
+- [Replication Topology Patterns](#replication-topology-patterns)
+- [Practical Replication Configurations](#practical-replication-configurations)
+
 ## Single-Leader Replication
 
 ### How It Works

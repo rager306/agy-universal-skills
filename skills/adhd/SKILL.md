@@ -1,6 +1,7 @@
 ---
 name: adhd
-description: Parallel divergent ideation for coding agents. Spawns N isolated branches under different cognitive frames (regulator, biology, speedrunner, 10-year-old, $0 budget), scores, clusters, prunes traps, and deepens top survivors. Use on /adhd, "ADHD mode", brainstorm/ideate intents, or open-ended design, architecture, naming, API/SDK surface, and fuzzy-debugging decisions. Skip for syntax, lookups, bugs with known root cause, or closed phrasing ("quick", "standard", "canonical", "textbook"). Full pre-flight gate is in the skill body.
+description: Parallel divergent ideation for coding agents. Spawns N isolated branches under different cognitive frames (regulator, biology, speedrunner, 10-year-old, zero-budget), scores, clusters, prunes traps, and deepens top survivors. Use on /adhd, "ADHD mode", brainstorm/ideate intents, or open-ended design, architecture, naming, API/SDK surface, and fuzzy-debugging decisions. Skip for syntax, lookups, bugs with known root cause, or closed phrasing ("quick", "standard", "canonical", "textbook"). Full pre-flight gate is in the skill body.
+compatibility: Works on Antigravity (CLI/App/IDE ext via invoke_subagent), oh-my-pi (omp via task), Claude Code (via subagents), and standalone IDE (sequential inline fallback).
 license: MIT
 ---
 
@@ -126,7 +127,7 @@ Pick 5 per run.
 | **game design** | Approach this as a game designer. What are the loops, rewards, friction, save-states, speedrun tricks? Treat the user as a player. | design, general |
 | **markets** | Treat the problem as a market. Buyers, sellers, market-makers. What does an auction, a futures contract, a clearing house look like here? | design, wild |
 | **inversion** | Ask the OPPOSITE question. If goal is X, brainstorm how to guarantee NOT X. Then negate each answer back. | code, design, general |
-| **extreme: $0 budget, 1 hour** | No money, no team, one hour. What is the crudest version that still does the load-bearing thing? | code, general |
+| **extreme: zero-budget, 1 hour** | No money, no team, one hour. What is the crudest version that still does the load-bearing thing? | code, general |
 | **extreme: infinite budget, 10 years** | Infinite compute, infinite engineers, a decade. What is the maximalist version? | design, wild |
 | **remove the load-bearing assumption** | Name the thing everyone treats as fixed (framework, database, request-response model, network). Imagine it is gone. What is possible? | code, design, wild |
 | **speedrunner** | You are a speedrunner. Find glitches, skips, out-of-bounds tricks, frame-perfect shortcuts. What is the abusive-but-legal path? | code, wild |
@@ -195,6 +196,6 @@ points where the cost of the obvious answer is high.
 
 ## Host Adaptation (Antigravity 1x Quota, oh-my-pi & Standalone IDE)
 
-- In Antigravity (`agy` CLI, Desktop App, and IDE extension), spawn parallel isolated branches via `invoke_subagent(TypeName="research", Model="flash", ...)` (or `TypeName="self"` for Phase 2 deepening). **Never** define or invoke custom plugin agents (`agents/*.md` or `define_subagent`), which incur a 4x Gemini quota multiplier on `agy >= 1.5.17`.
+- In Antigravity (`agy` CLI, Desktop App, and IDE extension), spawn parallel isolated branches via `invoke_subagent(TypeName="research", Model="flash", ...)` (or `TypeName="self"` for Phase 2 deepening). **Never** define or invoke custom plugin agents (`agents/*.md` or `define_subagent`), which trigger the legacy 4x Gemini quota multiplier on `agy 1.5.17–1.5.31` and `#2716` frontmatter `model:` override on `agy >= 1.5.32`. On `agy >= 1.6.0`, subagents run non-interactively (omit `ask_question`/`update_steps` inside branch briefs).
 - In `oh-my-pi` (`omp`), spawn parallel isolated branches via the `task` tool using bundled `scout` / `task` agents on the fast (`smol`) tier and wait for all branches before Phase 2.
 - In standalone Antigravity IDE (or any host where subagent spawning is unavailable), explicitly inform the user and fall back to inline single-context sequential framing (generating each frame's 6 ideas strictly before evaluating or scoring any of them).

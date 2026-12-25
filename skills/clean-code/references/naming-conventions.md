@@ -2,6 +2,21 @@
 
 Comprehensive guide to choosing names that reveal intent, avoid disinformation, and make code read like well-written prose. Based on Robert C. Martin's *Clean Code*, Chapter 2.
 
+## Contents
+
+- [The Golden Rule](#the-golden-rule)
+- [Intention-Revealing Names](#intention-revealing-names)
+- [Avoiding Disinformation](#avoiding-disinformation)
+- [Meaningful Distinctions](#meaningful-distinctions)
+- [Pronounceable Names](#pronounceable-names)
+- [Searchable Names](#searchable-names)
+- [Class Names vs. Method Names](#class-names-vs-method-names)
+- [Naming Conventions by Language](#naming-conventions-by-language)
+- [The Pick-One-Word-Per-Concept Rule](#the-pick-one-word-per-concept-rule)
+- [Solution Domain vs. Problem Domain Names](#solution-domain-vs-problem-domain-names)
+- [Common Anti-Patterns](#common-anti-patterns)
+- [Renaming Checklist](#renaming-checklist)
+
 ## The Golden Rule
 
 **A name should tell you why it exists, what it does, and how it is used.** If a name requires a comment to explain it, the name does not reveal its intent.

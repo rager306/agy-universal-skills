@@ -1,6 +1,6 @@
 # DDIA Data-Intensive Architecture Audit Checklist (`Slice F`)
 
-Companion reference for `/repo-analyze` (`Slice F`: `ddia`, `data`, `storage`, `db`, `consistency`, `deep`). Grounded in the companion [`ddia-systems`](../../ddia-systems/SKILL.md) skill and its domain references.
+Companion reference for `/repo-analyze` (`Slice F`: `ddia`, `data`, `storage`, `db`, `consistency`, `deep`). Grounded in the companion `ddia-systems` skill (invoke `ddia-systems` directly when deeper domain examples are needed; this checklist is self-contained).
 
 ## Applicability Rule (Never Fabricate Distributed Complexity)
 
@@ -10,15 +10,15 @@ Audit only domains that genuinely apply to the repository's architecture:
 
 ## Seven-Domain Evidence Rubric
 
-| # | `ddia_risk.domain` | What to Inspect in the Repo | Key Failure Modes to Catch | Deeper Companion Reference |
+| # | `ddia_risk.domain` | What to Inspect in the Repo | Key Failure Modes to Catch | Companion `ddia-systems` Topic |
 | --- | --- | --- | --- | --- |
-| 1 | `data_model` | Schemas, migrations, ORM/DTO types, query builders, graph/doc/relational boundaries | Representational/impedance mismatch, unconstrained schema-on-read drift, missing forward/backward evolution rules, ad-hoc joins emulated in app memory | [data-models.md](../../ddia-systems/references/data-models.md) |
-| 2 | `storage` | DB engine config, table/index DDL, WAL/LSM/compaction/VACUUM settings, hot query paths | B-tree vs. LSM mismatch for write/read ratio, unindexed sequential scans, N+1 queries, write amplification / bloat, unbounded in-memory caches | [storage-engines.md](../../ddia-systems/references/storage-engines.md) |
-| 3 | `replication` | Read-replica routing, sync/async replication config, leader failover, multi-writer conflict logic | Undocumented replication lag causing stale reads / read-your-writes or monotonic-read violations, silent async data loss on failover, unsafe last-writer-wins | [replication.md](../../ddia-systems/references/replication.md) |
-| 4 | `partitioning` | Sharding keys, partition DDL, consistent hashing, secondary index topology, fan-out queries | Hot-key / celebrity partition skew, sequential-key write hotspots, expensive scatter-gather local index queries, unsafe rebalancing | [partitioning.md](../../ddia-systems/references/partitioning.md) |
-| 5 | `transactions` | Isolation level config, `BEGIN`/`COMMIT` scopes, locking (`FOR UPDATE`), optimistic version checks, cross-service writes | Assuming Serializable when DB defaults to Read Committed or Snapshot Isolation; write skew, lost updates, phantom reads; long transactions holding locks across network I/O; fragile 2PC instead of single-partition design or compensating sagas | [transactions.md](../../ddia-systems/references/transactions.md) |
-| 6 | `stream_derived` | Caches, search indexes, materialized views, queues, CDC/WAL consumers, outbox tables, batch jobs | Dual-write races between primary DB and queue/index (missing transactional outbox or CDC), non-idempotent consumers, committing offsets before durable side effects, inability to rebuild derived state from system of record | [batch-stream.md](../../ddia-systems/references/batch-stream.md) |
-| 7 | `fault_tolerance` | Timeouts, retry policies, circuit breakers, backpressure, dead-letter queues, crash-recovery tests | Missing or untuned timeouts causing cascade storms, retry storms without exponential backoff + jitter, treating corruption/poison-pills as retryable, untested crash/failover recovery, violated safety vs. liveness invariants | [fault-tolerance.md](../../ddia-systems/references/fault-tolerance.md) |
+| 1 | `data_model` | Schemas, migrations, ORM/DTO types, query builders, graph/doc/relational boundaries | Representational/impedance mismatch, unconstrained schema-on-read drift, missing forward/backward evolution rules, ad-hoc joins emulated in app memory | `ddia-systems` (`references/data-models.md`) |
+| 2 | `storage` | DB engine config, table/index DDL, WAL/LSM/compaction/VACUUM settings, hot query paths | B-tree vs. LSM mismatch for write/read ratio, unindexed sequential scans, N+1 queries, write amplification / bloat, unbounded in-memory caches | `ddia-systems` (`references/storage-engines.md`) |
+| 3 | `replication` | Read-replica routing, sync/async replication config, leader failover, multi-writer conflict logic | Undocumented replication lag causing stale reads / read-your-writes or monotonic-read violations, silent async data loss on failover, unsafe last-writer-wins | `ddia-systems` (`references/replication.md`) |
+| 4 | `partitioning` | Sharding keys, partition DDL, consistent hashing, secondary index topology, fan-out queries | Hot-key / celebrity partition skew, sequential-key write hotspots, expensive scatter-gather local index queries, unsafe rebalancing | `ddia-systems` (`references/partitioning.md`) |
+| 5 | `transactions` | Isolation level config, `BEGIN`/`COMMIT` scopes, locking (`FOR UPDATE`), optimistic version checks, cross-service writes | Assuming Serializable when DB defaults to Read Committed or Snapshot Isolation; write skew, lost updates, phantom reads; long transactions holding locks across network I/O; fragile 2PC instead of single-partition design or compensating sagas | `ddia-systems` (`references/transactions.md`) |
+| 6 | `stream_derived` | Caches, search indexes, materialized views, queues, CDC/WAL consumers, outbox tables, batch jobs | Dual-write races between primary DB and queue/index (missing transactional outbox or CDC), non-idempotent consumers, committing offsets before durable side effects, inability to rebuild derived state from system of record | `ddia-systems` (`references/batch-stream.md`) |
+| 7 | `fault_tolerance` | Timeouts, retry policies, circuit breakers, backpressure, dead-letter queues, crash-recovery tests | Missing or untuned timeouts causing cascade storms, retry storms without exponential backoff + jitter, treating corruption/poison-pills as retryable, untested crash/failover recovery, violated safety vs. liveness invariants | `ddia-systems` (`references/fault-tolerance.md`) |
 
 ## Mapping Findings to `review-dd-mm-yyyy.jsonl`
 

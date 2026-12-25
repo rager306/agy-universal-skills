@@ -1,7 +1,8 @@
 ---
 name: ast-grep
-description: Guide for writing ast-grep rules to perform structural code search and analysis. Use when users need to search codebases using Abstract Syntax Tree (AST) patterns, find specific code structures, or perform complex code queries that go beyond simple text search. This skill should be used when users ask to search for code patterns, find specific language constructs, or locate code with particular structural characteristics.
+description: Guide for writing ast-grep rules to perform structural code search and analysis. Use when users need to search codebases using Abstract Syntax Tree (AST) patterns, find specific code structures, or perform complex code queries beyond plain text search. Skip for simple literal text or config lookups where ripgrep suffices.
 compatibility: Requires `ast-grep` (`sg`) CLI on PATH to execute rules locally.
+license: MIT
 ---
 
 # ast-grep Code Search
@@ -67,7 +68,7 @@ rule:
     stopBy: end
 ```
 
-See `references/rule_reference.md` for comprehensive rule documentation.
+See [references/rule_reference.md](references/rule_reference.md) for comprehensive rule documentation.
 
 ### Step 4: Test the Rule
 
@@ -317,8 +318,5 @@ rule:
 
 ## Resources
 
-### references/
-Contains detailed documentation for ast-grep rule syntax:
-- `rule_reference.md`: Comprehensive ast-grep rule documentation covering atomic rules, relational rules, composite rules, and metavariables
-
-Load these references when detailed rule syntax information is needed.
+Load on demand when detailed ast-grep rule syntax is needed:
+- [references/rule_reference.md](references/rule_reference.md): Atomic rules, relational rules, composite rules, and metavariables

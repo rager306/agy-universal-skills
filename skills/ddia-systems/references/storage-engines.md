@@ -2,6 +2,16 @@
 
 A storage engine is the component of a database that handles how data is written to and read from disk (or memory). Understanding storage engine internals is essential for predicting performance, choosing appropriate indexes, and avoiding pathological workloads.
 
+## Contents
+
+- [Two Families of Storage Engines](#two-families-of-storage-engines)
+- [Log-Structured Engines: LSM Trees and SSTables](#log-structured-engines-lsm-trees-and-sstables)
+- [Page-Oriented Engines: B-Trees](#page-oriented-engines-b-trees)
+- [LSM Trees vs. B-Trees: Decision Guide](#lsm-trees-vs-b-trees-decision-guide)
+- [Column-Oriented Storage](#column-oriented-storage)
+- [In-Memory Databases](#in-memory-databases)
+- [Choosing a Storage Engine: Decision Framework](#choosing-a-storage-engine-decision-framework)
+
 ## Two Families of Storage Engines
 
 All storage engines face a fundamental trade-off: optimizing for write performance or read performance. The two dominant approaches are log-structured engines (optimized for writes) and page-oriented engines (balanced reads and writes).

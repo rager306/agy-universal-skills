@@ -1,244 +1,83 @@
 ---
 name: ddia-systems
-description: 'Design data systems by understanding storage engines, replication, partitioning, transactions, and consistency models. Use when the user mentions "database choice", "replication lag", "partitioning strategy", "consistency vs availability", "stream processing", "ACID transactions", "eventual consistency", or "LSM tree vs B-tree". Also trigger when choosing between SQL and NoSQL, designing data pipelines, or debugging distributed system consistency issues. Covers data models, batch/stream processing, and distributed consensus.'
+description: >-
+  Design and audit data-intensive systems across data models, storage engines,
+  replication, partitioning, transactions, batch/stream processing, and fault
+  tolerance. Use when choosing databases, debugging replication lag or
+  consistency anomalies, designing schemas/sharding/pipelines, or auditing ACID
+  guarantees. Skip for simple local CRUD with no storage or concurrency risks.
 license: MIT
 metadata:
   author: wondelai
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
-# Designing Data-Intensive Applications Framework
-
-A principled approach to building reliable, scalable, and maintainable data systems. Apply these principles when choosing databases, designing schemas, architecting distributed systems, or reasoning about consistency and fault tolerance.
-
-## Core Principle
-
-**Data outlives code.** Applications are rewritten, languages change, frameworks come and go -- but data and its structure persist for decades. Every architectural decision must prioritize the long-term correctness, durability, and evolvability of the data layer above all else.
-
-**The foundation:** Most applications are data-intensive, not compute-intensive. The hard problems are the amount of data, its complexity, and the speed at which it changes. Understanding the trade-offs between consistency, availability, partition tolerance, latency, and throughput is what separates robust systems from fragile ones.
-
-## Scoring
-
-**Goal: 10/10.** When reviewing or designing data architectures, rate them 0-10 based on adherence to the principles below. A 10/10 means deliberate trade-off choices for data models, storage engines, replication, partitioning, transactions, and processing pipelines; lower scores indicate accidental complexity or ignored failure modes. Always provide the current score and specific improvements needed to reach 10/10.
-
-## The DDIA Framework
-
-Seven domains for reasoning about data-intensive systems:
-
-### 1. Data Models and Query Languages
-
-**Core concept:** The data model shapes how you think about the problem. Relational, document, and graph models each impose different constraints and enable different query patterns.
-
-**Why it works:** Choosing the wrong data model forces application code to compensate for representational mismatch, adding accidental complexity that compounds over time.
-
-**Key insights:**
-- Relational models excel at many-to-many relationships and ad-hoc queries
-- Document models excel at one-to-many relationships and data locality
-- Graph models excel at highly interconnected data with recursive traversals
-- Schema-on-write (relational) catches errors early; schema-on-read (document) offers flexibility
-- Polyglot persistence -- use different stores for different access patterns -- is often the right answer
-- Impedance mismatch between objects and relations is a real cost; document models reduce it for self-contained aggregates
-
-**Code applications:**
-
-| Context | Pattern | Example |
-|---------|---------|---------|
-| **User profiles with nested data** | Document model for self-contained aggregates | Store profile, addresses, and preferences in one MongoDB document |
-| **Social network connections** | Graph model for relationship traversal | Neo4j Cypher query: `MATCH (a)-[:FOLLOWS*2]->(b)` for friend-of-friend |
-| **Financial ledger with joins** | Relational model for referential integrity | PostgreSQL with foreign keys between accounts, transactions, and entries |
-| **Mixed access patterns** | Polyglot persistence | PostgreSQL for transactions + Elasticsearch for full-text search + Redis for caching |
-
-See: [references/data-models.md](references/data-models.md)
-
-### 2. Storage Engines
-
-**Core concept:** Storage engines make a fundamental trade-off between read performance and write performance. Log-structured engines (LSM trees) optimize writes; page-oriented engines (B-trees) balance reads and writes.
-
-**Why it works:** Understanding the internals of your database's storage engine lets you predict performance characteristics, choose appropriate indexes, and avoid pathological workloads.
-
-**Key insights:**
-- LSM trees: append-only writes, periodic compaction, excellent write throughput, higher read amplification
-- B-trees: in-place updates, predictable read latency, write amplification from page splits
-- Write amplification means one logical write causes multiple physical writes -- critical for SSDs with limited write cycles
-- Column-oriented storage dramatically improves analytical query performance through compression and vectorized processing
-- In-memory databases are fast not because they avoid disk, but because they avoid encoding overhead
-
-**Code applications:**
-
-| Context | Pattern | Example |
-|---------|---------|---------|
-| **High write throughput** | LSM-tree engine | Cassandra or RocksDB for time-series ingestion at 100K+ writes/sec |
-| **Mixed read/write OLTP** | B-tree engine | PostgreSQL B-tree indexes for transactional workloads with point lookups |
-| **Analytical queries on large datasets** | Column-oriented storage | ClickHouse or Parquet files for scanning billions of rows with few columns |
-| **Low-latency caching** | In-memory store | Redis for sub-millisecond lookups; Memcached for simple key-value caching |
-
-See: [references/storage-engines.md](references/storage-engines.md)
-
-### 3. Replication
-
-**Core concept:** Replication keeps copies of data on multiple machines for fault tolerance, scalability, and latency reduction. The core challenge is handling changes to replicated data consistently.
-
-**Why it works:** Every replication strategy trades off between consistency, availability, and latency. Making this trade-off explicit prevents subtle data anomalies that surface only under load or failure.
-
-**Key insights:**
-- Single-leader replication: simple, strong consistency possible, but the leader is a bottleneck and single point of failure
-- Multi-leader replication: better write availability across data centers, but conflict resolution is complex
-- Leaderless replication: highest availability, uses quorum reads/writes, but requires careful conflict handling
-- Replication lag causes read-your-writes violations, monotonic read violations, and causality violations
-- Synchronous replication guarantees durability but increases latency; asynchronous replication risks data loss on leader failure
-- CRDTs and last-writer-wins are conflict resolution strategies with very different correctness guarantees
-
-**Code applications:**
-
-| Context | Pattern | Example |
-|---------|---------|---------|
-| **Read-heavy web app** | Single-leader with read replicas | PostgreSQL primary + read replicas behind pgBouncer for read scaling |
-| **Multi-region writes** | Multi-leader replication | CockroachDB or Spanner for geo-distributed writes with bounded staleness |
-| **Shopping cart availability** | Leaderless with merge | DynamoDB with last-writer-wins or application-level merge for cart conflicts |
-| **Collaborative editing** | CRDTs for conflict-free merging | Yjs or Automerge for real-time collaborative document editing |
-
-See: [references/replication.md](references/replication.md)
-
-### 4. Partitioning
-
-**Core concept:** Partitioning (sharding) distributes data across multiple nodes so that each node handles a subset of the total data, enabling horizontal scaling beyond a single machine.
-
-**Why it works:** Without partitioning, a single node becomes the bottleneck for storage capacity and throughput. Effective partitioning distributes load evenly and avoids hotspots.
-
-**Key insights:**
-- Key-range partitioning supports efficient range scans but risks hotspots on sequential keys
-- Hash partitioning distributes load evenly but destroys sort order and makes range queries expensive
-- Secondary indexes can be partitioned locally (each partition has its own index) or globally (index partitioned separately)
-- Local secondary indexes require scatter-gather queries; global secondary indexes require cross-partition updates
-- Hotspots can occur even with hash partitioning if a single key is extremely popular (celebrity problem)
-- Rebalancing strategies: fixed number of partitions, dynamic splitting, or proportional to node count
-
-**Code applications:**
-
-| Context | Pattern | Example |
-|---------|---------|---------|
-| **Time-series data** | Key-range partitioning by time + source | Partition by `(sensor_id, date)` to avoid write hotspot on current day |
-| **User data at scale** | Hash partitioning on user ID | Cassandra consistent hashing on `user_id` for even distribution |
-| **Global search index** | Global secondary index | Elasticsearch index sharded independently from primary data store |
-| **Celebrity/hot-key problem** | Key splitting with random suffix | Append random digit to hot partition key, fan-out reads across 10 sub-partitions |
-
-See: [references/partitioning.md](references/partitioning.md)
-
-### 5. Transactions and Consistency
-
-**Core concept:** Transactions provide safety guarantees (ACID) that simplify application code by letting you pretend failures and concurrency don't exist -- within the transaction's scope.
-
-**Why it works:** Without transactions, every piece of application code must handle partial failures, race conditions, and concurrent modifications. Transactions move this complexity into the database where it can be handled correctly once.
-
-**Key insights:**
-- Isolation levels are a spectrum: read uncommitted, read committed, snapshot isolation (repeatable read), serializable
-- Most databases default to read committed or snapshot isolation -- not serializable -- and application developers must understand the anomalies this permits
-- Write skew occurs when two transactions read the same data, make decisions based on it, and write different records -- no row-level lock prevents this
-- Serializable snapshot isolation (SSI) provides full serializability with optimistic concurrency -- no blocking, but aborts on conflict
-- Two-phase locking provides serializability but causes contention and deadlocks under high concurrency
-- Distributed transactions (two-phase commit) are expensive and fragile; avoid them when possible by designing around single-partition operations
-
-**Code applications:**
-
-| Context | Pattern | Example |
-|---------|---------|---------|
-| **Account balance transfer** | Serializable transaction | `BEGIN; UPDATE accounts SET balance = balance - 100 WHERE id = 1; UPDATE accounts SET balance = balance + 100 WHERE id = 2; COMMIT;` |
-| **Inventory reservation** | SELECT FOR UPDATE to prevent write skew | `SELECT stock FROM items WHERE id = X FOR UPDATE` before decrementing |
-| **Read-heavy dashboards** | Snapshot isolation for consistent reads | PostgreSQL MVCC provides point-in-time snapshot without blocking writers |
-| **Cross-service operations** | Saga pattern instead of distributed transactions | Compensating transactions: charge card, reserve inventory, on failure refund card |
-
-See: [references/transactions.md](references/transactions.md)
-
-### 6. Batch and Stream Processing
-
-**Core concept:** Batch processing transforms bounded datasets in bulk; stream processing transforms unbounded event streams continuously. Both are forms of derived data computation.
-
-**Why it works:** Separating the system of record (source of truth) from derived data (caches, indexes, materialized views) allows each to be optimized independently and rebuilt from the source when requirements change.
-
-**Key insights:**
-- MapReduce is conceptually simple but operationally awkward; dataflow engines (Spark, Flink) generalize it with arbitrary DAGs
-- Event sourcing stores every state change as an immutable event, enabling full audit trails and temporal queries
-- Change data capture (CDC) turns database writes into a stream that downstream systems can consume
-- Stream-table duality: a stream is the changelog of a table; a table is the materialized state of a stream
-- Exactly-once semantics in stream processing require idempotent operations or transactional output
-- Time windowing (tumbling, hopping, session) is essential for aggregating unbounded streams
-
-**Code applications:**
-
-| Context | Pattern | Example |
-|---------|---------|---------|
-| **Daily analytics pipeline** | Batch processing with Spark | Read day's events from S3, aggregate metrics, write to data warehouse |
-| **Real-time fraud detection** | Stream processing with Flink | Consume payment events from Kafka, apply rules within 5-second tumbling windows |
-| **Syncing search index** | Change data capture | Debezium captures PostgreSQL WAL changes, publishes to Kafka, Elasticsearch consumer updates index |
-| **Audit trail / event replay** | Event sourcing | Store `OrderPlaced`, `OrderShipped`, `OrderRefunded` events; rebuild current state by replaying |
-
-See: [references/batch-stream.md](references/batch-stream.md)
-
-### 7. Reliability and Fault Tolerance
-
-**Core concept:** Faults are inevitable; failures are not. A reliable system continues operating correctly even when individual components fail. Design for faults, not against them.
-
-**Why it works:** Hardware fails, software has bugs, humans make mistakes. Systems that assume perfect operation are brittle. Systems that expect and handle faults gracefully are resilient.
-
-**Key insights:**
-- A fault is one component deviating from spec; a failure is the system as a whole stopping. Fault tolerance prevents faults from becoming failures
-- Hardware faults are random and independent; software faults are correlated and systematic (more dangerous)
-- Human error is the leading cause of outages -- design systems that minimize opportunity for mistakes and maximize ability to recover
-- Timeouts are the fundamental fault detector in distributed systems -- but choosing the right timeout is hard (too short causes false positives, too long delays recovery)
-- Safety properties (nothing bad happens) must always hold; liveness properties (something good eventually happens) may be temporarily violated
-- Byzantine fault tolerance is rarely needed outside blockchain -- most systems assume non-Byzantine (crash-stop or crash-recovery) models
-
-**Code applications:**
-
-| Context | Pattern | Example |
-|---------|---------|---------|
-| **Service communication** | Timeouts + retries with exponential backoff | `retry(max=3, backoff=exponential(base=1s, max=30s))` with jitter |
-| **Leader election** | Consensus algorithm (Raft/Paxos) | etcd or ZooKeeper for distributed lock and leader election |
-| **Data pipeline reliability** | Idempotent operations + checkpointing | Kafka consumer commits offset only after successful processing |
-| **Graceful degradation** | Circuit breaker pattern | Hystrix/Resilience4j: open circuit after 50% failures in 10-second window |
-
-See: [references/fault-tolerance.md](references/fault-tolerance.md)
-
-## Common Mistakes
-
-| Mistake | Why It Fails | Fix |
-|---------|-------------|------|
-| **Choosing a database based on popularity** | Different engines have fundamentally different trade-offs | Match storage engine characteristics to your actual read/write patterns |
-| **Ignoring replication lag** | Users see stale data, phantom reads, or lost updates | Implement read-your-writes consistency; use monotonic read guarantees |
-| **Using distributed transactions everywhere** | Two-phase commit is slow and fragile; coordinator is a single point of failure | Design for single-partition operations; use sagas for cross-service coordination |
-| **Hash partitioning everything** | Destroys range query ability; some workloads need sorted access | Use key-range partitioning for time-series; composite keys for locality |
-| **Assuming serializable isolation** | Most databases default to weaker isolation; write skew bugs appear in production | Check your database's actual default isolation level; use explicit locking where needed |
-| **Conflating batch and stream** | Batch tools on streaming data add latency; stream tools on bounded data waste complexity | Match processing model to data boundedness and latency requirements |
-| **Treating all faults as recoverable** | Some failures (data corruption, Byzantine) require fundamentally different handling | Classify faults and design specific recovery strategies for each class |
-
-## Quick Diagnostic
-
-| Question | If No | Action |
-|----------|-------|--------|
-| Can you explain why you chose this database over alternatives? | Decision was based on familiarity, not requirements | Evaluate data model fit, read/write ratio, consistency needs, and scaling path |
-| Do you know your database's default isolation level? | You may have concurrency bugs you haven't found yet | Check documentation; test for write skew and phantom read scenarios |
-| Is your replication strategy explicitly chosen (not defaulted)? | You have implicit assumptions about consistency and durability | Document trade-offs: sync vs async, failover behavior, lag tolerance |
-| Can your system handle a hot partition key? | A single popular entity can bring down the cluster | Add key-splitting strategy or application-level load shedding for hot keys |
-| Do you separate your system of record from derived data? | Schema changes or new features require migrating everything | Introduce CDC or event sourcing to decouple source from derived stores |
-| Are your timeouts and retries tuned, not defaulted? | You get cascading failures or unnecessary delays | Measure p99 latency; set timeouts above p99 but below cascade threshold |
-| Have you tested failover in production conditions? | Your recovery plan is theoretical, not validated | Run chaos engineering experiments: kill leaders, partition networks, fill disks |
-
-## Reference Files
-
-- [data-models.md](references/data-models.md): Relational vs document vs graph models, schema-on-read vs schema-on-write, query languages, polyglot persistence
-- [storage-engines.md](references/storage-engines.md): LSM trees vs B-trees, write amplification, compaction, column-oriented storage, in-memory databases
-- [replication.md](references/replication.md): Single-leader, multi-leader, leaderless replication, replication lag, conflict resolution, CRDTs
-- [partitioning.md](references/partitioning.md): Key-range vs hash partitioning, secondary indexes, rebalancing, request routing, hotspots
-- [transactions.md](references/transactions.md): ACID, isolation levels, write skew, two-phase locking, SSI, distributed transactions
-- [batch-stream.md](references/batch-stream.md): MapReduce, dataflow engines, event sourcing, CDC, stream-table duality, exactly-once semantics
-- [fault-tolerance.md](references/fault-tolerance.md): Faults vs failures, reliability metrics, timeouts, consensus, safety and liveness guarantees
-
-## Further Reading
-
-This skill is based on Martin Kleppmann's comprehensive guide to the principles and practicalities of data systems. For the complete treatment with detailed diagrams and research references:
-
-- [*"Designing Data-Intensive Applications"*](https://www.amazon.com/Designing-Data-Intensive-Applications-Reliable-Maintainable/dp/1449373321?tag=wondelai00-20) by Martin Kleppmann
-
-## About the Author
-
-**Martin Kleppmann** is a researcher in distributed systems and a former software engineer at LinkedIn and Rapportive. He is a Senior Research Associate at the University of Cambridge and has worked extensively on CRDTs, Byzantine fault tolerance, and local-first software. *Designing Data-Intensive Applications* (2017) has become the definitive reference for engineers building data systems, praised for making complex distributed systems concepts accessible through clear explanations and practical examples. Kleppmann's research focuses on data consistency, decentralized collaboration, and ensuring correctness in distributed systems. He is also known for his conference talks and educational writing that bridge the gap between academic research and industrial practice.
+# Designing Data-Intensive Applications (DDIA) Framework
+
+Data outlives code. Prioritize long-term correctness, durability, and evolvability of the data layer by making consistency, availability, latency, and fault-handling trade-offs explicit.
+
+## Scoring Rubric (Goal: 10/10)
+
+When reviewing or designing data architectures, score 0–10 across applicable domains (mark genuinely inapplicable distributed domains `N/A`) and list specific fixes to reach 10/10:
+
+- **9–10:** Explicit, verified trade-offs across storage, isolation, replication/sharding (when applicable), derived pipelines, and fault recovery.
+- **6–8:** Sound primary model, but implicit default isolation/timeouts or unverified lag/failover assumptions.
+- **1–5:** Accidental complexity, dual-write races, silent write skew, unindexed hot paths, or untested crash recovery.
+
+## Seven Domains (Load Only Needed References)
+
+Read only the domain reference file relevant to the current decision or failure mode:
+
+### 1. Data Models & Query Languages — [references/data-models.md](references/data-models.md)
+- Match the model to access patterns: relational (many-to-many, referential integrity, ad-hoc joins), document (self-contained 1:N aggregates, locality), graph (deep recursive traversals).
+- Enforce explicit schema evolution (forward/backward compatibility) whether schema-on-write or schema-on-read; use polyglot persistence only when access patterns truly diverge.
+
+### 2. Storage Engines — [references/storage-engines.md](references/storage-engines.md)
+- **LSM trees** (RocksDB, Cassandra): append-only high write throughput, compaction/read amplification trade-off.
+- **B-trees** (PostgreSQL, InnoDB): predictable OLTP point/range reads, page-split write amplification.
+- **Column-oriented** (ClickHouse, Parquet): analytical scans over wide tables with compression/vectorization.
+- Predict index cost, write amplification, and sequential-scan regressions from real read/write ratios.
+
+### 3. Replication — [references/replication.md](references/replication.md)
+- Single-leader (simple, strong consistency possible, leader bottleneck), multi-leader (multi-region writes, conflict resolution required), leaderless (quorums, sloppy quorums, anti-entropy).
+- Account explicitly for replication lag anomalies: read-your-writes, monotonic reads, and consistent prefix reads.
+- Distinguish sync durability from async failover data loss; avoid naive last-writer-wins when updates must not vanish.
+
+### 4. Partitioning (Sharding) — [references/partitioning.md](references/partitioning.md)
+- Key-range partitioning supports range scans but risks sequential-key write hotspots; hash partitioning spreads load evenly but breaks sort order.
+- Distinguish local secondary indexes (scatter-gather reads) from global secondary indexes (cross-partition writes).
+- Mitigate celebrity/hot keys via composite keys or salted key splitting; choose fixed vs. dynamic rebalancing deliberately.
+
+### 5. Transactions & Consistency — [references/transactions.md](references/transactions.md)
+- Never assume Serializable: most databases default to Read Committed or Snapshot Isolation.
+- Check for **write skew**, lost updates, and phantoms; prevent with `SELECT ... FOR UPDATE`, unique constraints, atomic compare-and-set, or Serializable Snapshot Isolation (SSI).
+- Avoid fragile distributed 2PC where possible; prefer single-partition design or compensating sagas with idempotent steps.
+
+### 6. Batch & Stream Processing — [references/batch-stream.md](references/batch-stream.md)
+- Separate the **system of record** from derived stores (caches, search indexes, materialized views) so derived state can be rebuilt from source.
+- Eliminate dual-write races with transactional outbox, WAL/CDC (e.g., Debezium), or immutable event logs.
+- Enforce idempotent consumers, commit offsets only after durable effects, and define explicit time windows (tumbling, hopping, session) for unbounded streams.
+
+### 7. Reliability & Fault Tolerance — [references/fault-tolerance.md](references/fault-tolerance.md)
+- Separate component faults from system failures; software/correlated faults and human error dominate outages.
+- Tune connect/request timeouts against measured p99 latency; bound retries with exponential backoff + jitter + retry budgets.
+- Separate **safety** ("nothing bad happens" — never violated) from **liveness** ("good eventually happens"); verify crash/failover recovery under fault injection rather than theory.
+
+## Quick Diagnostic Checklist
+
+| Question | If No / Unknown | Action |
+| --- | --- | --- |
+| Does the storage engine match the read/write workload? | Choice based on habit, not access pattern | Audit B-tree vs. LSM/columnar fit and index selectivity |
+| Do you know the DB's actual default isolation level? | Hidden write-skew or lost-update bugs | Verify default isolation; add row locks, unique constraints, or SSI |
+| Are replication lag and failover semantics explicit? | Stale reads or silent data loss on failover | Enforce read-your-writes / monotonic reads; test failover |
+| Are hot partitions and scatter-gather indexes handled? | Single hot key can saturate a shard | Use composite/salted keys; align secondary index topology |
+| Is the system of record decoupled from derived views? | Dual-write drift and painful migrations | Introduce transactional outbox, CDC, or replayable event log |
+| Are timeouts, backoff+jitter, and circuit breakers calibrated? | Cascade and retry storms under partial outages | Set timeouts from p99; cap retries; classify non-retryable faults |
+
+## Common Mistakes to Flag
+
+- **Assuming serializability:** Default Read Committed / Snapshot Isolation permits write skew unless explicitly guarded.
+- **Dual-writing DB + queue/index:** Replace non-atomic dual writes with transactional outbox or CDC.
+- **Ignoring replication lag:** Users see missing writes or time traveling unless session pinning/monotonic reads are enforced.
+- **Hash-partitioning sorted workloads:** Use key-range or composite `(entity_id, timestamp)` keys when range scans dominate.
+- **Untuned defaults on timeouts/retries:** Unbounded retries amplify partial slowdowns into full outages.

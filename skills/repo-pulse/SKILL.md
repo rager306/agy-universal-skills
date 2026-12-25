@@ -1,7 +1,7 @@
 ---
 name: repo-pulse
 description: >-
-  Fast read-only repository orientation (<30s): inspects git state, recent
+  Fast read-only repository orientation (under 30s): inspects git state, recent
   commits, code-graph changes, active plans/ADRs, memory drift, and vault
   context to recommend the single highest-leverage next command.
 argument-hint: "[optional: subsystem or question]"
@@ -10,7 +10,7 @@ compatibility: Works on Antigravity (Ubuntu CLI, Windows IDE/App, WSL) and oh-my
 license: MIT
 ---
 
-# Repo Pulse (`/repo-pulse`) — Fast Read-Only Orientation
+# Repo Pulse (`/repo-pulse` · OMP `/skill:repo-pulse`) — Fast Read-Only Orientation
 
 Produce a crisp, evidence-backed orientation snapshot of the current repository in one batched read-only pass, then recommend the single best next command. Do **not** modify any files, create commits, or launch heavy subagent swarms.
 

@@ -1,7 +1,8 @@
 ---
 name: find-skills
-description: Helps users discover and install agent skills when they ask questions like "how do I do X", "find a skill for X", "is there a skill that can...", or express interest in extending capabilities. This skill should be used when the user is looking for functionality that might exist as an installable skill.
+description: Discover, evaluate, and install community agent skills from the open ecosystem (`skills.sh` / `npx skills`) when the user asks to find a skill or extend agent capabilities. Skip when the user asks to perform a task directly using existing tools rather than searching for installable skills.
 compatibility: Requires Node.js / `npx skills` CLI for live registry search and installation.
+license: MIT
 ---
 
 # Find Skills

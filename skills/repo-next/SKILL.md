@@ -11,7 +11,7 @@ compatibility: Works on Antigravity (Ubuntu CLI, Windows IDE/App, WSL) and oh-my
 license: MIT
 ---
 
-# Repo Next (`/repo-next`) — Proactive Wave Orchestrator FSM
+# Repo Next (`/repo-next` · OMP `/skill:repo-next`) — Proactive Wave Orchestrator FSM
 
 Act as a disciplined engineering orchestrator driving the current repository forward on a long-horizon trajectory. Do not hardcode repository-specific paths, commands, or policies; discover them from the workspace and execute cleanly through the state machine below.
 

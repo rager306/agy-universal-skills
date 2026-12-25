@@ -55,7 +55,7 @@ Avoid duplicating identical queries across all four MCP servers. Route each trac
 ## Step 3 — Gather in Parallel (1x Quota, oh-my-pi & Standalone IDE Fallback)
 
 - **Antigravity CLI / Desktop App / IDE extension (`invoke_subagent` available):**
-  - Spawn all research tracks **in parallel in a single turn** using built-in subagents only — **never** define custom `agents/*.md` or call `define_subagent` (custom agents incur a 4x Gemini quota multiplier on `agy >= 1.5.17`).
+  - Spawn all research tracks **in parallel in a single turn** using built-in subagents only — **never** define custom `agents/*.md` or call `define_subagent` (avoids legacy 4x Gemini quota on `agy 1.5.17–1.5.31` and `#2716` frontmatter `model:` override on `agy >= 1.5.32`). On `agy >= 1.6.0`, subagents run non-interactively (omit `ask_question`/`update_steps` inside worker briefs).
   - **Crucial subagent type rule:**
     - Use `invoke_subagent(TypeName="self", Model="flash", ...)` for tracks that invoke MCP servers (`keenable`, `exa`, `jina`, `tavily`, `2brain`), because `self` inherits `call_mcp_tool` at 1x standard quota. Explicitly instruct every `self` worker to stay **strictly read-only** (no file edits, no workspace writes, no `tb_mutate`, no mutating shell commands).
     - Use `invoke_subagent(TypeName="research", Model="flash", ...)` for tracks using only built-in `search_web` or read-only local codebase inspection (or when no search MCP servers are configured).

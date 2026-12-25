@@ -2,6 +2,17 @@
 
 Choosing a data model is the most consequential architectural decision in an application. The data model shapes not only how data is stored, but how you think about the problem domain, what queries are natural, and how the system evolves over time.
 
+## Contents
+
+- [The Relational Model](#the-relational-model)
+- [The Document Model](#the-document-model)
+- [The Graph Model](#the-graph-model)
+- [Schema-on-Write vs. Schema-on-Read](#schema-on-write-vs-schema-on-read)
+- [Query Languages Compared](#query-languages-compared)
+- [Data Model Evolution](#data-model-evolution)
+- [Polyglot Persistence](#polyglot-persistence)
+- [Data Model Migration Patterns](#data-model-migration-patterns)
+
 ## The Relational Model
 
 ### When Relational Excels

@@ -2,6 +2,14 @@
 
 Transactions are an abstraction layer that simplifies the programming model for applications accessing a database. They bundle multiple reads and writes into a single logical operation that either succeeds completely (commit) or fails completely (abort), with no partial results visible to other operations.
 
+## Contents
+
+- [ACID Properties](#acid-properties)
+- [Isolation Levels](#isolation-levels)
+- [Write Skew and Phantoms](#write-skew-and-phantoms)
+- [Distributed Transactions](#distributed-transactions)
+- [Consensus and Distributed Agreement](#consensus-and-distributed-agreement)
+
 ## ACID Properties
 
 ### Atomicity
