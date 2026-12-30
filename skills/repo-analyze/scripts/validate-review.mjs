@@ -411,6 +411,21 @@ function registerReviewEntry(entry, reviewsById, label, errors) {
   reviewsById.set(entry.review_id, entry);
 }
 
+const MANIFEST_NUMERIC_KEYS = ["score_total", "score_max", "score_pct", "p0_open", "p1_open"];
+
+function isValidNonNegativeNum(val) {
+  return typeof val === "number" && Number.isFinite(val) && val >= 0;
+}
+
+function validateEntryNumbers(entry, label, errors) {
+  for (const key of MANIFEST_NUMERIC_KEYS) {
+    if (!Object.hasOwn(entry, key)) continue;
+    if (!isValidNonNegativeNum(entry[key])) {
+      errors.push(`${label}: ${key} must be a non-negative finite number (got ${JSON.stringify(entry[key])})`);
+    }
+  }
+}
+
 function validateReviewEntry(entry, index, ctx) {
   const label = `manifest.json:reviews[${index}]`;
   if (!isPlainObject(entry)) {
@@ -419,6 +434,7 @@ function validateReviewEntry(entry, index, ctx) {
   }
   checkRequiredKeys(entry, REQUIRED_REVIEW_ENTRY_KEYS, label, ctx.errors);
   validateEntryDatesAndTier(entry, label, ctx.errors);
+  validateEntryNumbers(entry, label, ctx.errors);
   registerReviewEntry(entry, ctx.reviewsById, label, ctx.errors);
   validateEntryPaths(entry, ctx.explainersDir, label, ctx.errors);
 }
