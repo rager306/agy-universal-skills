@@ -423,6 +423,10 @@ test("repo-analyze and repo-next preserve required contracts, references, and va
   for (const re of [
     /^disable-model-invocation:\s*true\b/m,
     /Proactive `auto` mode/,
+    /Multi-Wave `auto` Loop Contract/,
+    /max_waves/,
+    /compact-seam/,
+    /250K/,
     /repowise/i,
     /Hexagonal\/onion boundaries/i,
     /data-driven generalization/i,
