@@ -108,7 +108,7 @@ function buildQueryFixtureTable(overrides) {
       ":SIMILAR_TO",
       {
         columns: ["a.file_path", "a.name", "b.file_path", "b.name", "r.jaccard"],
-        rows: [
+        rows: overrides.clones ?? [
           ["crates/a.rs", "foo", "crates/b.rs", "foo_copy", "0.91"],
           ["crates/a.rs", "bar", "crates/c.rs", "baz", "0.40"],
         ],
@@ -186,14 +186,20 @@ test("runGraphProbes filters low-confidence CALLS, parses string numerics, and e
     assert.equal(res.probes.coupling_clones.high_co_changes[0].cross_layer, true);
     assert.equal(res.probes.coupling_clones.high_co_changes[1].cross_layer, false);
     assert.equal(res.probes.coupling_clones.cross_file_clones.length, 1);
+    assert.equal(res.probes.trust_egress.scattered_env_files.length, 2);
     assert.equal(res.ratchet.mode, "none");
-    assert.equal(res.ratchet.new_count, 6);
-    assert.match(formatProbesSummary(res), /GRAPH PROBES OK: demo-proj/);
+    assert.equal(res.ratchet.new_count, 8);
+    const summaryText = formatProbesSummary(res);
+    assert.match(summaryText, /GRAPH PROBES OK: demo-proj/);
+    assert.match(
+      summaryText,
+      /Generalization\/Coupling: 1 prod clones, 1 cross-layer co-changes, 2 scattered env files/,
+    );
 
     const written = runGraphProbes({ repoRoot: dir, runner: createStubRunner(dir), writeRatchet: true });
     assert.equal(written.ratchet.mode, "enforced");
     assert.equal(written.ratchet.new_count, 0);
-    assert.equal(written.ratchet.tolerated_count, 6);
+    assert.equal(written.ratchet.tolerated_count, 8);
 
     const drifted = runGraphProbes({
       repoRoot: dir,
@@ -206,8 +212,47 @@ test("runGraphProbes filters low-confidence CALLS, parses string numerics, and e
     });
     assert.equal(drifted.ratchet.mode, "enforced");
     assert.equal(drifted.ratchet.new_count, 1);
-    assert.equal(drifted.ratchet.tolerated_count, 6);
+    assert.equal(drifted.ratchet.tolerated_count, 8);
     assert.equal(drifted.ratchet.new_findings[0].pattern, "hexagonal_import_inversion");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("runGraphProbes surfaces scattered env threshold, deduped prod clones, and excludes test/config noise", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "graph-probes-gen-"));
+  try {
+    const res = runGraphProbes({
+      repoRoot: dir,
+      runner: createStubRunner(dir, {
+        env: [
+          ["src/config.mjs", "load", "APP_PORT"],
+          ["src/index.mjs", "boot", "NODE_ENV"],
+          ["src/cli/entry.mjs", "main", "LOG_LEVEL"],
+          ["tests/env.test.mjs", "setup", "TEST_FLAG"],
+          ["src/workers/alpha/index.mjs", "run", "RETRY_LIMIT"],
+          ["src/workers/beta.mjs", "run", "TIMEOUT_MS"],
+          ["src/parsers/gamma.mjs", "parse", "MAX_ITEMS"],
+        ],
+        clones: [
+          ["src/drivers/portal_a.mjs", "fetchAll", "src/drivers/portal_b.mjs", "fetchAll", "0.94"],
+          ["src/drivers/portal_b.mjs", "fetchAll", "src/drivers/portal_a.mjs", "fetchAll", "0.94"],
+          ["tests/fixture_a.test.mjs", "build", "tests/fixture_b.test.mjs", "build", "0.99"],
+        ],
+      }),
+    });
+    assert.deepEqual(res.probes.trust_egress.scattered_env_files, [
+      "src/parsers/gamma.mjs",
+      "src/workers/alpha/index.mjs",
+      "src/workers/beta.mjs",
+    ]);
+    assert.equal(res.probes.coupling_clones.cross_file_clones.length, 1);
+    assert.equal(res.probes.coupling_clones.cross_file_clones[0].a, "src/drivers/portal_a.mjs:fetchAll");
+
+    const patterns = res.ratchet.new_findings.map((f) => f.pattern);
+    assert.equal(patterns.filter((p) => p === "scattered_env_access").length, 3);
+    assert.equal(patterns.filter((p) => p === "cross_file_clone").length, 1);
+    assert.equal(patterns.filter((p) => p === "cross_layer_co_change").length, 1);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
