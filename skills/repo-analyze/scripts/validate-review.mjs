@@ -50,8 +50,18 @@ const HARDCODE_CATEGORIES = new Set([
   "env_coupling",
   "imperative_rule",
   "scattered_config",
+  "bespoke_variant",
+  "registry_bypass",
+  "domain_core_leak",
+  "unsafe_externalization",
 ]);
-const TARGET_LAYERS = new Set(["runtime_config", "reference_catalog", "declarative_policy", "adaptive_or_paginated"]);
+const TARGET_LAYERS = new Set([
+  "runtime_config",
+  "reference_catalog",
+  "declarative_policy",
+  "adaptive_or_paginated",
+  "generic_engine_profile",
+]);
 const RELOAD_CLASSES = new Set(["boot_time", "hot_reload"]);
 const SYSTEM_DESIGN_DIMENSIONS = new Set([
   "ontology_perspectives",

@@ -399,6 +399,49 @@ test("validateJsonl enforces axis score math, review_id presence, enums, and uni
   assert.ok(res.errors.some((e) => e.includes("meta.score_total=24 != sum of axis scores (2)")));
 });
 
+test("validateJsonl accepts all data-driven Slice G categories and generic_engine_profile target layer", () => {
+  const base = { schema: "repo-analyze.record/v1", review_id: "r-dd" };
+  const newCategories = ["bespoke_variant", "registry_bypass", "domain_core_leak", "unsafe_externalization"];
+  const lines = [
+    ...createCoreRecords(base),
+    ...newCategories.map((category, idx) => ({
+      ...base,
+      kind: "hardcode_cap",
+      category,
+      target_layer: idx === 0 ? "generic_engine_profile" : "runtime_config",
+      value: `sample-${category}`,
+      locations: [`src/mod_${idx}.mjs:10`],
+      silent_truncation: false,
+      reload_class: "hot_reload",
+      severity: "P1",
+      remediation: "Consolidate into generic engine and validated profile/catalog",
+    })),
+  ]
+    .map((r) => JSON.stringify(r))
+    .join("\n");
+
+  const ok = validateJsonl(lines, "r-dd");
+  assert.deepEqual(ok.errors, []);
+  assert.equal(ok.kindCounts.hardcode_cap, 4);
+
+  const badTarget = validateJsonl(
+    JSON.stringify({
+      ...base,
+      kind: "hardcode_cap",
+      category: "bespoke_variant",
+      target_layer: "unknown_layer",
+      value: "x",
+      locations: ["src/a.mjs:1"],
+      silent_truncation: false,
+      reload_class: "boot_time",
+      severity: "P2",
+      remediation: "fix",
+    }),
+    "r-dd",
+  );
+  assert.ok(badTarget.errors.some((e) => e.includes('invalid target_layer="unknown_layer"')));
+});
+
 test("validateManifest rejects path traversal, directory targets, latest_* drift, and non-string dates", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "validate-review-path-"));
   try {

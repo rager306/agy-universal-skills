@@ -28,6 +28,9 @@ import { fileURLToPath } from "node:url";
 const SECRET_ENV_RE = /(?:KEY|TOKEN|SECRET|PASS(?:WORD)?|AUTH|CREDENTIAL|PRIVATE|CERT|COOKIE|BEARER)/i;
 const TEST_PATH_RE =
   /(?:^|\/)(?:tests?|__tests__|spec|fixtures?|mocks?)(?:\/|$)|\.(?:test|spec)\.[^/]+$|_test\.[^/]+$/i;
+const CONFIG_ENTRY_PATH_RE =
+  /(?:^|\/)(?:config|settings|env|options|cli|main|server|bootstrap)(?:\.[^/]+)?$|(?:^|\/)(?:config|settings|cli|cmd|bin)(?:\/|$)|^(?:src\/)?(?:index|app)\.[^/]+$/i;
+const SCATTERED_ENV_MIN_FILES = 3;
 const LAYER_RULES = [
   { name: "domain", re: /(?:^|\/)(?:domain|core)(?:\/|$)/i },
   { name: "app", re: /(?:^|\/)(?:app|application|usecases?|services?)(?:\/|$)/i },
@@ -279,6 +282,21 @@ function probeLayerInversions(runTool, project) {
   };
 }
 
+function isConfigOrEntryPath(filePath) {
+  if (!isNonEmptyString(filePath)) return false;
+  return CONFIG_ENTRY_PATH_RE.test(filePath.replace(/\\/g, "/"));
+}
+
+function collectScatteredEnvFiles(entries) {
+  const files = new Set();
+  for (const entry of entries) {
+    if (isNonEmptyString(entry.file) && !isConfigOrEntryPath(entry.file)) {
+      files.add(entry.file);
+    }
+  }
+  return [...files].sort();
+}
+
 function partitionEnvRows(rows) {
   const secretEnv = [];
   const configEnv = [];
@@ -288,7 +306,12 @@ function partitionEnvRows(rows) {
     if (SECRET_ENV_RE.test(entry.env_key)) secretEnv.push(entry);
     else configEnv.push(entry);
   }
-  return { secret_env_access: secretEnv.slice(0, 25), config_env_access: configEnv.slice(0, 25) };
+  const scattered = collectScatteredEnvFiles([...secretEnv, ...configEnv]);
+  return {
+    secret_env_access: secretEnv.slice(0, 25),
+    config_env_access: configEnv.slice(0, 25),
+    scattered_env_files: scattered.slice(0, 25),
+  };
 }
 
 function toSpawnRecord(row) {
@@ -320,8 +343,8 @@ function probeTrustAndEgress(runTool, project) {
   const envRes = queryRows(
     runTool,
     project,
-    "MATCH (a)-[r:CONFIGURES]->(e:EnvVar) WHERE a.is_test = false RETURN a.file_path, a.name, e.env_key LIMIT 50",
-    50,
+    "MATCH (a)-[r:CONFIGURES]->(e:EnvVar) WHERE a.is_test = false RETURN a.file_path, a.name, e.env_key ORDER BY a.file_path, e.env_key LIMIT 200",
+    200,
   );
   const egressRes = queryRows(
     runTool,
@@ -441,12 +464,24 @@ function collectHighCoChanges(rows) {
   return results.slice(0, 15);
 }
 
+function isValidProdClonePair(fileA, fileB, score) {
+  if (!isDistinctNonEmptyPair(fileA, fileB) || score < 0.85) return false;
+  return !isTestFilePath(fileA) && !isTestFilePath(fileB);
+}
+
 function collectCrossFileClones(rows) {
   const results = [];
+  const seen = new Set();
   for (const [fileA, nameA, fileB, nameB, jaccard] of rows) {
     const score = toFiniteNumber(jaccard);
-    if (!isDistinctNonEmptyPair(fileA, fileB) || score < 0.85) continue;
-    results.push({ a: `${fileA}:${nameA}`, b: `${fileB}:${nameB}`, jaccard: score });
+    if (!isValidProdClonePair(fileA, fileB, score)) continue;
+    const left = `${fileA}:${nameA}`;
+    const right = `${fileB}:${nameB}`;
+    const [first, second] = left < right ? [left, right] : [right, left];
+    const key = `${first}|${second}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    results.push({ a: first, b: second, jaccard: score });
   }
   return results.slice(0, 15);
 }
@@ -461,8 +496,8 @@ function probeCouplingAndClones(runTool, project) {
   const cloneRes = queryRows(
     runTool,
     project,
-    "MATCH (a)-[r:SIMILAR_TO]->(b) RETURN a.file_path, a.name, b.file_path, b.name, r.jaccard ORDER BY r.jaccard DESC LIMIT 40",
-    40,
+    "MATCH (a)-[r:SIMILAR_TO]->(b) WHERE a.file_path IS NOT NULL AND b.file_path IS NOT NULL AND a.file_path <> b.file_path AND a.is_test = false AND b.is_test = false RETURN a.file_path, a.name, b.file_path, b.name, r.jaccard ORDER BY r.jaccard DESC LIMIT 80",
+    80,
   );
   return {
     high_co_changes: collectHighCoChanges(coRes.rows),
@@ -528,8 +563,43 @@ function buildRuntimeAndTrustFindings(probes) {
   return [...loops, ...domainSecrets];
 }
 
+function buildGeneralizationAndCouplingFindings(probes) {
+  const clones = probes.coupling_clones.cross_file_clones.map((clone) => ({
+    id: `cross_file_clone::${clone.a}::${clone.b}`,
+    dimension: "contract_evolution",
+    pattern: "cross_file_clone",
+    severity: "P2",
+    evidence: `${clone.a} ~= ${clone.b} (jaccard=${clone.jaccard})`,
+  }));
+  const crossLayerCoChanges = probes.coupling_clones.high_co_changes
+    .filter((pair) => pair.cross_layer)
+    .map((pair) => ({
+      id: `cross_layer_co_change::${pair.file_a}::${pair.file_b}`,
+      dimension: "contract_evolution",
+      pattern: "cross_layer_co_change",
+      severity: "P2",
+      evidence: `${pair.file_a} <-> ${pair.file_b} (${pair.co_changes} co-changes, score=${pair.coupling_score})`,
+    }));
+  const scatteredFiles = probes.trust_egress.scattered_env_files ?? [];
+  const scatteredEnv =
+    scatteredFiles.length >= SCATTERED_ENV_MIN_FILES
+      ? scatteredFiles.map((file) => ({
+          id: `scattered_env_access::${file}`,
+          dimension: "contract_evolution",
+          pattern: "scattered_env_access",
+          severity: "P1",
+          evidence: `${file} reads env outside config/cli entrypoints (${scatteredFiles.length} prod files total)`,
+        }))
+      : [];
+  return [...clones, ...crossLayerCoChanges, ...scatteredEnv];
+}
+
 function buildFindingFingerprints(probes) {
-  return [...buildBoundaryFindings(probes), ...buildRuntimeAndTrustFindings(probes)];
+  return [
+    ...buildBoundaryFindings(probes),
+    ...buildRuntimeAndTrustFindings(probes),
+    ...buildGeneralizationAndCouplingFindings(probes),
+  ];
 }
 
 export function evaluateRatchet(findings, baselineIds) {
@@ -685,13 +755,16 @@ export function runGraphProbes(options) {
 
 export function formatProbesSummary(result) {
   if (result.status !== "ok") return `UNAVAILABLE (${result.reason})`;
-  const { architecture, layer_inversions, trust_egress, hot_loops, docs_diagrams } = result.probes;
+  const { architecture, layer_inversions, trust_egress, hot_loops, docs_diagrams, coupling_clones } = result.probes;
   const { ratchet } = result;
+  const crossLayerCount = coupling_clones.high_co_changes.filter((p) => p.cross_layer).length;
+  const scatteredCount = (trust_egress.scattered_env_files ?? []).length;
   const lines = [
     `GRAPH PROBES OK: ${result.project} (${architecture.total_nodes} nodes, ${architecture.total_edges} edges)`,
     `  Boundaries (proven IMPORTS): ${layer_inversions.proven_import_inversions.length} inversions | high-conf CALLS: ${layer_inversions.high_conf_call_inversions.length} | cycles: ${architecture.cycles_total}`,
     `  Trust/Egress: ${trust_egress.secret_env_access.length} secret env, ${trust_egress.prod_spawns.length} prod spawns, ${trust_egress.prod_http_calls.length} HTTP calls`,
     `  Hot loops: ${hot_loops.length} | ADRs: ${docs_diagrams.adr_count} | Diagrams: ${docs_diagrams.diagram_count} (${docs_diagrams.diagram_arrow_count} arrows)`,
+    `  Generalization/Coupling: ${coupling_clones.cross_file_clones.length} prod clones, ${crossLayerCount} cross-layer co-changes, ${scatteredCount} scattered env files`,
     `  Ratchet (${ratchet.mode}): ${ratchet.new_count} new, ${ratchet.tolerated_count} tolerated, ${ratchet.closed_count} closed`,
   ];
   for (const f of ratchet.new_findings.slice(0, 10)) {
