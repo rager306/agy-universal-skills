@@ -19,7 +19,9 @@ Curated, stack-agnostic skills bundle for **Google Antigravity** (Ubuntu CLI `ag
 
 ## Universal Slash Commands (`0` Turn-1 Tokens, `disable-model-invocation: true`)
 
-These skills register native `/<name>` slash commands in Antigravity and Claude Code (and `/skill:<name>` in `oh-my-pi`, e.g. `/skill:repo-next`, `/skill:repo-analyze`) with **zero Turn-1 prompt footprint** and auto-discover active MCPs (`codebase-memory-mcp`, `repowise`, `2brain`, search MCPs), Compound Engineering (`/ce-help`), and companion plugins:
+These skills register native `/<name>` slash commands in Antigravity and Claude Code (and `/skill:<name>` in `oh-my-pi`, e.g. `/skill:repo-next`, `/skill:repo-analyze`) with **zero Turn-1 prompt footprint** and auto-discover active MCPs (`codebase-memory-mcp`, `repowise`, `2brain`, search MCPs), Compound Engineering (`/ce-help`), and companion plugins.
+
+> **Antigravity `1.6.4–1.6.7` notes:** Live verification on `agy 1.6.7` confirms `disable-model-invocation: true` omits these skills from the model's Turn-1 `Available skills` catalog while keeping `/<name>` slash invocation active (preserving Turn-1 budget under `1.6.4` skill-before-MCP eviction; unlike `disable-slash-command: true`, which hides `/<name>` while keeping model auto-discovery). On Windows (`agy 1.6.6`, `#2990`), install via `agy plugin install` rather than NTFS directory junctions inside `.agent/skills/`.
 
 | Slash Command (AGY / OMP) | Purpose |
 | --- | --- |
