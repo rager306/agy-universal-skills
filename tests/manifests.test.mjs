@@ -408,6 +408,7 @@ test("repo-analyze and repo-next preserve required contracts, references, and va
     /repowise/i,
     /scripts\/validate-review\.mjs/,
     /scripts\/graph-probes\.mjs/,
+    /scripts\/telemetry-probes\.mjs/,
     /hexagonal\/onion/i,
     /pseudo-tests/i,
     /Data\/KG structural link health/i,
@@ -432,6 +433,7 @@ test("repo-analyze and repo-next preserve required contracts, references, and va
   }
   assert.equal(fs.existsSync(path.join(skillsDir, "repo-analyze", "scripts", "validate-review.mjs")), true);
   assert.equal(fs.existsSync(path.join(skillsDir, "repo-analyze", "scripts", "graph-probes.mjs")), true);
+  assert.equal(fs.existsSync(path.join(skillsDir, "repo-analyze", "scripts", "telemetry-probes.mjs")), true);
 
   const nextRaw = stripBom(fs.readFileSync(path.join(skillsDir, "repo-next", "SKILL.md"), "utf8"));
   for (const re of [

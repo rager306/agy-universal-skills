@@ -103,3 +103,8 @@ Pure Markdown explainer (repo-relative links, zero raw HTML tags outside fenced 
   node <skill-dir>/scripts/graph-probes.mjs <repo-root> --json
   ```
   Reads optional `<repo-root>/.compound-engineering/arch-ratchet.json` (`schema: "repo-analyze.arch-ratchet/v1"`, `tolerated_ids[]`) to partition findings into `tolerated` vs `new` (`--fail-on-new` for CI gating; `--write-ratchet` only when explicitly updating a baseline).
+- **Deterministic cross-language telemetry probe & ratchet (`Slice D`, incl. Blood `.blood`):**
+  ```bash
+  node <skill-dir>/scripts/telemetry-probes.mjs <repo-root> [--log-jsonl <path>] [--events-db <sqlite>] --json
+  ```
+  Scans production Python, JS/TS, Rust, Go, and Blood (`.blood`) files for `stderr_bypass`, `swallowed_error`, `payload_truncation`, and Blood `effect_stdio_leak`, plus optional read-only JSONL/SQLite telemetry health, using `<repo-root>/.compound-engineering/telemetry-ratchet.json` (`schema: "repo-analyze.telemetry-ratchet/v1"`).
