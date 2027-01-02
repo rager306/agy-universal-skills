@@ -34,6 +34,11 @@ const TRACE_ROOT_CAUSES = new Set([
   "db_blind_spot",
   "missing_decision_context",
   "level_or_format_noise",
+  "stderr_bypass",
+  "context_drift",
+  "payload_truncation",
+  "timing_overlap",
+  "indistinguishable_outcome",
 ]);
 const DDIA_DOMAINS = new Set([
   "data_model",
@@ -73,6 +78,28 @@ const SYSTEM_DESIGN_DIMENSIONS = new Set([
 ]);
 const ENFORCEMENTS = new Set(["check", "review"]);
 const RATCHET_STATUSES = new Set(["new", "tolerated", "na"]);
+const SIMPLIFICATION_CATEGORIES = new Set([
+  "legacy_anchor",
+  "duplicate_logic",
+  "hollow_abstraction",
+  "private_leakage",
+  "deep_config_rehydration",
+  "import_shim",
+  "dead_or_dormant",
+  "oversized_module",
+]);
+const MODULE_CLASSIFICATIONS = new Set(["live_prod", "legacy_removable", "dormant_pinned", "dev_only"]);
+const OPTIMIZATION_COST_DRIVERS = new Set([
+  "io_amplification",
+  "connection_churn",
+  "sync_blocking",
+  "serial_critical_path",
+  "redundant_work",
+  "cache_inefficiency",
+  "memory_or_disk_growth",
+  "external_spend",
+]);
+const OPTIMIZATION_ROUTES = new Set(["ce-optimize", "ce-work", "ce-debug"]);
 const SOTA_VERDICTS = new Set(["adopt", "pilot", "reject"]);
 
 const RECORD_SPECS = {
@@ -180,6 +207,42 @@ const RECORD_SPECS = {
       enforcement: ENFORCEMENTS,
       ratchet_status: RATCHET_STATUSES,
     },
+  },
+  simplification_target: {
+    required: [
+      "category",
+      "classification",
+      "locations",
+      "health_impact",
+      "safety_preserved",
+      "severity",
+      "remediation",
+    ],
+    enums: {
+      category: SIMPLIFICATION_CATEGORIES,
+      classification: MODULE_CLASSIFICATIONS,
+      severity: SEVERITIES,
+    },
+    arrays: ["locations"],
+  },
+  optimization_reserve: {
+    required: [
+      "stage",
+      "cost_driver",
+      "measured",
+      "baseline_metric",
+      "locating_measurement",
+      "expected_gain",
+      "evidence",
+      "severity",
+      "route",
+    ],
+    enums: {
+      cost_driver: OPTIMIZATION_COST_DRIVERS,
+      severity: SEVERITIES,
+      route: OPTIMIZATION_ROUTES,
+    },
+    booleans: ["measured"],
   },
   sota_option: {
     required: ["target_gap", "option", "verdict", "source_url", "rationale"],
