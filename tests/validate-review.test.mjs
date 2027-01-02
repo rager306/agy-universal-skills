@@ -221,6 +221,30 @@ function createExtendedRecords(base) {
     },
     {
       ...base,
+      kind: "simplification_target",
+      category: "legacy_anchor",
+      classification: "legacy_removable",
+      locations: ["src/legacy_worker.mjs:1-420", "src/active_runner.mjs:14"],
+      health_impact: "Accounts for 55% of repo health deficit; active code imports 2 pure helpers",
+      safety_preserved: "Preserve schema allowlist and redaction checks during extraction",
+      severity: "P1",
+      remediation: "Extract 2 pure helpers into domain/ and retire legacy_worker.mjs",
+    },
+    {
+      ...base,
+      kind: "optimization_reserve",
+      stage: "checkpoint_persist",
+      cost_driver: "io_amplification",
+      measured: true,
+      baseline_metric: "3.4 MB JSON read twice and fsynced per chunk",
+      locating_measurement: "Measure total bytes read/written per run before and after switch",
+      expected_gain: "Eliminates O(N^2) checkpoint I/O",
+      evidence: "src/storage/checkpoint.mjs:44",
+      severity: "P0",
+      route: "ce-work",
+    },
+    {
+      ...base,
       kind: "sota_option",
       target_gap: "GAP-01",
       option: "AbortSignal.timeout",
@@ -282,13 +306,13 @@ function buildValidFixture(dir, reviewId = "review-25-12-2026", opts = {}) {
   fs.writeFileSync(path.join(dir, `${reviewId}.md`), `${prefix}${createMarkdownFixture(reviewId, eol)}`);
 }
 
-test("validateExplainersDir and CLI pass on complete valid fixture covering all 14 record kinds", () => {
+test("validateExplainersDir and CLI pass on complete valid fixture covering all 16 record kinds", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "validate-review-ok-"));
   try {
     buildValidFixture(dir);
     const res = validateExplainersDir(dir);
     assert.equal(res.ok, true, `Expected pass, got errors: ${res.errors.join("; ")}`);
-    assert.equal(res.summary.recordCount, 16);
+    assert.equal(res.summary.recordCount, 18);
     assert.equal(res.summary.score, "5/6 (83%)");
 
     const cliOut = execFileSync(process.execPath, [SCRIPT, dir, "--json"], { encoding: "utf8" });
@@ -440,6 +464,99 @@ test("validateJsonl accepts all data-driven Slice G categories and generic_engin
     "r-dd",
   );
   assert.ok(badTarget.errors.some((e) => e.includes('invalid target_layer="unknown_layer"')));
+});
+
+test("validateJsonl validates Slice I simplification_target, Slice J optimization_reserve, and extended trace_gap root causes", () => {
+  const base = { schema: "repo-analyze.record/v1", review_id: "r-sij" };
+  const extendedTraceCauses = [
+    "stderr_bypass",
+    "context_drift",
+    "payload_truncation",
+    "timing_overlap",
+    "indistinguishable_outcome",
+  ];
+  const validLines = [
+    ...createCoreRecords(base),
+    ...extendedTraceCauses.map((rootCause, idx) => ({
+      ...base,
+      kind: "trace_gap",
+      boundary: `stage_${idx}`,
+      root_cause: rootCause,
+      observed_in_logs: true,
+      missing_fields: ["reason_code"],
+      severity: "P1",
+      evidence: `src/stage_${idx}.mjs:20`,
+      remediation: "Route through structured event sink",
+    })),
+    {
+      ...base,
+      kind: "simplification_target",
+      category: "hollow_abstraction",
+      classification: "dormant_pinned",
+      locations: ["src/ports/unused.mjs:1"],
+      health_impact: "Unused port bypassed by all callers",
+      safety_preserved: "Keep pinned schema constants in dedicated module",
+      severity: "P2",
+      remediation: "Wire port or remove unused interface",
+    },
+    {
+      ...base,
+      kind: "optimization_reserve",
+      stage: "http_poll",
+      cost_driver: "connection_churn",
+      measured: false,
+      baseline_metric: "UNVERIFIED",
+      locating_measurement: "Count TLS handshakes per run",
+      expected_gain: "Reduce transient connection resets and latency",
+      evidence: "src/http.mjs:12",
+      severity: "P1",
+      route: "ce-optimize",
+    },
+  ]
+    .map((r) => JSON.stringify(r))
+    .join("\n");
+
+  const ok = validateJsonl(validLines, "r-sij");
+  assert.deepEqual(ok.errors, []);
+  assert.equal(ok.kindCounts.trace_gap, 5);
+  assert.equal(ok.kindCounts.simplification_target, 1);
+  assert.equal(ok.kindCounts.optimization_reserve, 1);
+
+  const bad = validateJsonl(
+    [
+      JSON.stringify({
+        ...base,
+        kind: "simplification_target",
+        category: "bogus_cat",
+        classification: "bogus_cls",
+        locations: "not-array",
+        health_impact: "x",
+        safety_preserved: "y",
+        severity: "P1",
+        remediation: "z",
+      }),
+      JSON.stringify({
+        ...base,
+        kind: "optimization_reserve",
+        stage: "s",
+        cost_driver: "bogus_driver",
+        measured: "yes",
+        baseline_metric: "1ms",
+        locating_measurement: "bench",
+        expected_gain: "fast",
+        evidence: "src/a.mjs:1",
+        severity: "P1",
+        route: "bogus_route",
+      }),
+    ].join("\n"),
+    "r-sij",
+  );
+  assert.ok(bad.errors.some((e) => e.includes('invalid category="bogus_cat"')));
+  assert.ok(bad.errors.some((e) => e.includes('invalid classification="bogus_cls"')));
+  assert.ok(bad.errors.some((e) => e.includes('"locations" must be an array')));
+  assert.ok(bad.errors.some((e) => e.includes('invalid cost_driver="bogus_driver"')));
+  assert.ok(bad.errors.some((e) => e.includes('"measured" must be a boolean')));
+  assert.ok(bad.errors.some((e) => e.includes('invalid route="bogus_route"')));
 });
 
 test("validateManifest rejects path traversal, directory targets, latest_* drift, and non-string dates", () => {

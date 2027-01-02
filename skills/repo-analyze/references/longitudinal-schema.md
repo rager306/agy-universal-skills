@@ -68,17 +68,19 @@ One JSON object per line. Every line requires `schema: "repo-analyze.record/v1"`
 | `gap` | `gap_id`, `priority` (`P0`\|`P1`\|`P2`\|`cut`), `status` (`new`\|`recurring`\|`closed`\|`regressed`), `first_seen`, `title`, `evidence`, `next_cmd`, optional `fitness_check`, `repowise_id` |
 | `role_note` | `role` (`architect`\|`agent`\|`operator`), `points[]` |
 
-### Extended Kinds (`Slice D`, `Slice F`, `Slice G`, `Slice H`, `Slice E`)
+### Extended Kinds (`Slice D`, `Slice F`, `Slice G`, `Slice H`, `Slice I`, `Slice J`, `Slice E`)
 
 | `kind` | Slice | Required Fields & Enums |
 | --- | --- | --- |
 | `process_flow` | D | `name`, `process_type`, `mode` (`sync`\|`async`\|`hybrid`), `spawn`, `transitions[]`, `terminals[]`, `contracts_ok` (`boolean`), `evidence`, `gap` |
 | `boundary_contract` | D | `plane` (`ownership_lifetime`\|`state_protocol`\|`ordering_authority`\|`flow_overload`), `invariant`, `confidence` (`proven_graph`\|`observed_runtime`\|`heuristic_needs_check`), `status` (`ok`\|`violated`\|`unverified`), `evidence`, `severity` (`P0`\|`P1`\|`P2`), `fitness_check` |
-| `trace_gap` | D/F | `boundary`, `root_cause` (`context_drop`\|`missing_lifecycle_pair`\|`db_blind_spot`\|`missing_decision_context`\|`level_or_format_noise`), `observed_in_logs` (`boolean`), `missing_fields[]`, `severity` (`P0`\|`P1`\|`P2`), `evidence`, `remediation` |
+| `trace_gap` | D/F | `boundary`, `root_cause` (`context_drop`\|`missing_lifecycle_pair`\|`db_blind_spot`\|`missing_decision_context`\|`level_or_format_noise`\|`stderr_bypass`\|`context_drift`\|`payload_truncation`\|`timing_overlap`\|`indistinguishable_outcome`), `observed_in_logs` (`boolean`), `missing_fields[]`, `severity` (`P0`\|`P1`\|`P2`), `evidence`, `remediation` |
 | `bottleneck` | D | `stage`, `mechanism`, `measured` (`boolean`), `metric`, `evidence`, `fix_hint` |
 | `ddia_risk` | F | `domain` (`data_model`\|`storage`\|`replication`\|`partitioning`\|`transactions`\|`stream_derived`\|`fault_tolerance`), `failure_mode`, `current_guarantee`, `severity` (`P0`\|`P1`\|`P2`), `evidence`, `remediation` |
 | `hardcode_cap` | G | `category` (`silent_cap`\|`ops_magic_number`\|`env_coupling`\|`imperative_rule`\|`scattered_config`\|`bespoke_variant`\|`registry_bypass`\|`domain_core_leak`\|`unsafe_externalization`), `target_layer` (`runtime_config`\|`reference_catalog`\|`declarative_policy`\|`adaptive_or_paginated`\|`generic_engine_profile`), `value`, `locations[]`, `silent_truncation` (`boolean`), `reload_class` (`boot_time`\|`hot_reload`), `severity` (`P0`\|`P1`\|`P2`), `remediation` |
 | `system_design_risk` | H | `dimension` (`ontology_perspectives`\|`trust_authority`\|`durability_lifecycle`\|`resource_economics`\|`contract_evolution`\|`governance_mechanism`), `pattern`, `severity` (`P0`\|`P1`\|`P2`), `confidence` (`proven_graph`\|`observed_runtime`\|`heuristic_needs_check`), `enforcement` (`check`\|`review`), `ratchet_status` (`new`\|`tolerated`\|`na`), `tradeoff`, `evidence`, `remediation` |
+| `simplification_target` | I | `category` (`legacy_anchor`\|`duplicate_logic`\|`hollow_abstraction`\|`private_leakage`\|`deep_config_rehydration`\|`import_shim`\|`dead_or_dormant`\|`oversized_module`), `classification` (`live_prod`\|`legacy_removable`\|`dormant_pinned`\|`dev_only`), `locations[]`, `health_impact`, `safety_preserved`, `severity` (`P0`\|`P1`\|`P2`), `remediation` |
+| `optimization_reserve` | J | `stage`, `cost_driver` (`io_amplification`\|`connection_churn`\|`sync_blocking`\|`serial_critical_path`\|`redundant_work`\|`cache_inefficiency`\|`memory_or_disk_growth`\|`external_spend`), `measured` (`boolean`), `baseline_metric`, `locating_measurement`, `expected_gain`, `evidence`, `severity` (`P0`\|`P1`\|`P2`), `route` (`ce-optimize`\|`ce-work`\|`ce-debug`) |
 | `sota_option` | E | `target_gap`, `option`, `verdict` (`adopt`\|`pilot`\|`reject`), `source_url`, `rationale` |
 
 ## 3. `review-dd-mm-yyyy.md` (`repo-analyze.review/v1`)
@@ -101,3 +103,8 @@ Pure Markdown explainer (repo-relative links, zero raw HTML tags outside fenced 
   node <skill-dir>/scripts/graph-probes.mjs <repo-root> --json
   ```
   Reads optional `<repo-root>/.compound-engineering/arch-ratchet.json` (`schema: "repo-analyze.arch-ratchet/v1"`, `tolerated_ids[]`) to partition findings into `tolerated` vs `new` (`--fail-on-new` for CI gating; `--write-ratchet` only when explicitly updating a baseline).
+- **Deterministic cross-language telemetry probe & ratchet (`Slice D`, incl. Blood `.blood`):**
+  ```bash
+  node <skill-dir>/scripts/telemetry-probes.mjs <repo-root> [--log-jsonl <path>] [--events-db <sqlite>] --json
+  ```
+  Scans production Python, JS/TS, Rust, Go, and Blood (`.blood`) files for `stderr_bypass`, `swallowed_error`, `payload_truncation`, and Blood `effect_stdio_leak`, plus optional read-only JSONL/SQLite telemetry health, using `<repo-root>/.compound-engineering/telemetry-ratchet.json` (`schema: "repo-analyze.telemetry-ratchet/v1"`).

@@ -373,13 +373,23 @@ test("repo-analyze and repo-next preserve required contracts, references, and va
     /Slice F/i,
     /Slice G/i,
     /Slice H/i,
+    /Slice I/i,
+    /Slice J/i,
     /Default = Full Audit/i,
     /`quick`\s*\/\s*`lite`/,
     /\/ce-debug/,
+    /\/ce-simplify-code/,
+    /\/ce-optimize/,
+    /Read-Only Audit Receipt/,
     /ddia-systems/,
     /process_flow/,
     /trace_gap/,
     /db_blind_spot/,
+    /stderr_bypass/,
+    /context_drift/,
+    /payload_truncation/,
+    /timing_overlap/,
+    /indistinguishable_outcome/,
     /observed_in_logs/,
     /bottleneck/,
     /ddia_risk/,
@@ -392,10 +402,13 @@ test("repo-analyze and repo-next preserve required contracts, references, and va
     /unsafe_externalization/,
     /silent_truncation/,
     /system_design_risk/,
+    /simplification_target/,
+    /optimization_reserve/,
     /sota_option/,
     /repowise/i,
     /scripts\/validate-review\.mjs/,
     /scripts\/graph-probes\.mjs/,
+    /scripts\/telemetry-probes\.mjs/,
     /hexagonal\/onion/i,
     /pseudo-tests/i,
     /Data\/KG structural link health/i,
@@ -412,12 +425,15 @@ test("repo-analyze and repo-next preserve required contracts, references, and va
     "boundaries-verification-integrity.md",
     "longitudinal-schema.md",
     "system-design-audit.md",
+    "simplification-elegance-audit.md",
+    "optimization-reserves-audit.md",
   ];
   for (const refFile of requiredRefs) {
     assert.equal(fs.existsSync(path.join(skillsDir, "repo-analyze", "references", refFile)), true);
   }
   assert.equal(fs.existsSync(path.join(skillsDir, "repo-analyze", "scripts", "validate-review.mjs")), true);
   assert.equal(fs.existsSync(path.join(skillsDir, "repo-analyze", "scripts", "graph-probes.mjs")), true);
+  assert.equal(fs.existsSync(path.join(skillsDir, "repo-analyze", "scripts", "telemetry-probes.mjs")), true);
 
   const nextRaw = stripBom(fs.readFileSync(path.join(skillsDir, "repo-next", "SKILL.md"), "utf8"));
   for (const re of [
